@@ -4,7 +4,12 @@ import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 
-const LOGIN_PHOTOS = ['TMB-004', 'APP-002', 'ACC-011', 'CAP-002', 'TMB-013', 'ESN-002'];
+// Tiga kolom foto yang bergerak di halaman login
+const LOGIN_COLUMNS = [
+  { cls: '', skus: ['TMB-004', 'APP-002', 'ACC-011', 'TMB-010', 'APP-008', 'ACC-024'] },
+  { cls: 'down', skus: ['CAP-002', 'ESN-002', 'APP-009', 'TMB-013', 'ACC-020', 'STA-007'] },
+  { cls: 'slow', skus: ['APP-004', 'TMB-001', 'ESN-004', 'CAP-001', 'PRM-003', 'TMB-007'] },
+];
 
 function checkUsername(v) {
   const s = v.trim();
@@ -60,8 +65,13 @@ export default function LoginPage() {
           <p>Setiap barang masuk, pindah ke display, dan terjual tercatat rapi lengkap dengan siapa yang mencatat.</p>
         </div>
         <div className="login-photos" aria-hidden="true">
-          {LOGIN_PHOTOS.map((sku) => (
-            <img key={sku} src={`/products/${sku}.jpg`} alt="" />
+          {LOGIN_COLUMNS.map((col, i) => (
+            <div key={i} className={`photo-col ${col.cls}`}>
+              {/* daftar foto diulang dua kali supaya gerakannya menyambung tanpa putus */}
+              {[...col.skus, ...col.skus].map((sku, j) => (
+                <img key={j} src={`/products/${sku}.jpg`} alt="" />
+              ))}
+            </div>
           ))}
         </div>
       </aside>
