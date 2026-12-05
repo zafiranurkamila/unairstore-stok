@@ -1,0 +1,86 @@
+package id.unairstore.stok.service;
+
+import id.unairstore.stok.dto.Dtos.ProductRequest;
+import id.unairstore.stok.dto.Dtos.ProductResponse;
+import id.unairstore.stok.exception.ApiException;
+import id.unairstore.stok.model.Product;
+import id.unairstore.stok.repository.ProductRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class ProductService {
+
+    private final ProductRepository productRepository;
+
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponse> list(boolean includeInactive) {
+        List<Product> products = includeInactive
+                ? productRepository.findAllByOrderByActiveDescNameAsc()
+                : productRepository.findByActiveTrueOrderByNameAsc();
+        return products.stream().map(ProductResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponse get(Long id) {
+        return ProductResponse.from(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> categories() {
+        return productRepository.findCategories();
+    }
+
+    /** Barang baru selalu mulai dengan stok 0; stok awal dicatat lewat transaksi MASUK. */
+    @Transactional
+    public ProductResponse create(ProductRequest req) {
+        String sku = normalizeSku(req.sku());
+        if (productRepository.existsBySkuIgnoreCase(sku)) {
+            throw ApiException.conflict("Kode barang " + sku + " sudah dipakai");
+        }
+        Product p = new Product();
+        apply(p, req, sku);
+        return ProductResponse.from(productRepository.save(p));
+    }
+
+    @Transactional
+    public ProductResponse update(Long id, ProductRequest req) {
+        Product p = find(id);
+        String sku = normalizeSku(req.sku());
+        if (productRepository.existsBySkuIgnoreCaseAndIdNot(sku, id)) {
+            throw ApiException.conflict("Kode barang " + sku + " sudah dipakai");
+        }
+        apply(p, req, sku);
+        return ProductResponse.from(p);
+    }
+
+    @Transactional
+    public ProductResponse setActive(Long id, boolean active) {
+        Product p = find(id);
+        p.setActive(active);
+        return ProductResponse.from(p);
+    }
+
+    private Product find(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Barang tidak ditemukan"));
+    }
+
+    private static void apply(Product p, ProductRequest req, String sku) {
+        p.setSku(sku);
+        p.setName(req.name().trim());
+        p.setCategory(req.category().trim());
+        p.setPrice(req.price());
+        p.setMinStock(req.minStock());
+    }
+
+    private static String normalizeSku(String sku) {
+        return sku.trim().toUpperCase();
+    }
+}

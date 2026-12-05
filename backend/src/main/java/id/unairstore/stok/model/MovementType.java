@@ -1,0 +1,23 @@
+package id.unairstore.stok.model;
+
+/**
+ * Jenis perubahan stok.
+ * Contoh alur: barang datang 100 (MASUK) -> 50 ditaruh di display (PINDAH_DISPLAY)
+ * -> gudang tersisa 50, display 50.
+ */
+public enum MovementType {
+    /** Barang datang dari supplier/produksi, menambah stok gudang. */
+    MASUK,
+    /** Barang dipindah dari gudang ke display. */
+    PINDAH_DISPLAY,
+    /** Barang dikembalikan dari display ke gudang. */
+    KEMBALI_GUDANG,
+    /** Barang terjual, mengurangi stok display. */
+    TERJUAL,
+    /** Barang rusak/hilang di gudang. */
+    RUSAK_GUDANG,
+    /** Barang rusak/hilang di display. */
+    RUSAK_DISPLAY,
+    /** Penyesuaian hasil hitung fisik (khusus admin). */
+    STOK_OPNAME
+}

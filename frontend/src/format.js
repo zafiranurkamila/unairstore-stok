@@ -1,0 +1,47 @@
+export const MOVEMENT_TYPES = {
+  MASUK: { label: 'Barang masuk', hint: 'Barang datang, masuk ke gudang', tone: 'in', admin: false },
+  PINDAH_DISPLAY: { label: 'Gudang → Display', hint: 'Ambil dari gudang untuk dipajang', tone: 'move', admin: false },
+  KEMBALI_GUDANG: { label: 'Display → Gudang', hint: 'Kembalikan barang display ke gudang', tone: 'move', admin: false },
+  TERJUAL: { label: 'Terjual', hint: 'Barang display laku terjual', tone: 'out', admin: false },
+  RUSAK_GUDANG: { label: 'Rusak/hilang (gudang)', hint: 'Kurangi stok gudang', tone: 'bad', admin: false },
+  RUSAK_DISPLAY: { label: 'Rusak/hilang (display)', hint: 'Kurangi stok display', tone: 'bad', admin: false },
+  STOK_OPNAME: { label: 'Stok opname', hint: 'Samakan dengan hasil hitung fisik', tone: 'adjust', admin: true },
+};
+
+/** Hitung stok setelah transaksi, untuk pratinjau di form. Mengembalikan null kalau stok tidak cukup. */
+export function previewStock(type, gudang, display, qty, countGudang, countDisplay) {
+  const q = Number(qty) || 0;
+  switch (type) {
+    case 'MASUK':
+      return { gudang: gudang + q, display };
+    case 'PINDAH_DISPLAY':
+      return q > gudang ? null : { gudang: gudang - q, display: display + q };
+    case 'KEMBALI_GUDANG':
+      return q > display ? null : { gudang: gudang + q, display: display - q };
+    case 'TERJUAL':
+    case 'RUSAK_DISPLAY':
+      return q > display ? null : { gudang, display: display - q };
+    case 'RUSAK_GUDANG':
+      return q > gudang ? null : { gudang: gudang - q, display };
+    case 'STOK_OPNAME':
+      return { gudang: Number(countGudang) || 0, display: Number(countDisplay) || 0 };
+    default:
+      return { gudang, display };
+  }
+}
+
+const numberFmt = new Intl.NumberFormat('id-ID');
+const rupiahFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+const dateTimeFmt = new Intl.DateTimeFormat('id-ID', {
+  day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
+});
+
+export const fmtNumber = (n) => numberFmt.format(Number(n) || 0);
+export const fmtRupiah = (n) => rupiahFmt.format(Number(n) || 0);
+export const fmtDateTime = (s) => (s ? dateTimeFmt.format(new Date(s)) : '-');
+
+/** Tanggal hari ini (WIB) dalam format YYYY-MM-DD. */
+export function todayWib(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d);
+}

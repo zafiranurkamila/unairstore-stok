@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import { fmtDateTime, fmtNumber, fmtRupiah } from '../format.js';
+import Icon from '../components/Icon.jsx';
+import MovementBadge from '../components/MovementBadge.jsx';
+
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api('/api/dashboard').then(setData).catch((e) => setError(e.message));
+  }, []);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Halo, {user.fullName.split(' ')[0]}</h1>
+          <p className="muted">Ringkasan stok Unair Store hari ini.</p>
+        </div>
+        <Link to="/catat" className="btn primary">
+          <Icon name="plus" size={18} /> Catat stok
+        </Link>
+      </div>
+
+      {error && <div className="alert error">{error}</div>}
+      {!data && !error && <div className="card muted">Memuat data…</div>}
+
+      {data && (
+        <>
+          <section className="stats">
+            <Stat label="Stok di gudang" value={fmtNumber(data.totalGudang)} unit="pcs" />
+            <Stat label="Stok di display" value={fmtNumber(data.totalDisplay)} unit="pcs" />
+            <Stat label="Jenis barang aktif" value={fmtNumber(data.productCount)} />
+            <Stat
+              label="Stok menipis"
+              value={fmtNumber(data.lowStockCount)}
+              tone={data.lowStockCount > 0 ? 'warn' : undefined}
+            />
+          </section>
+
+          <section className="stats small-stats">
+            <Stat label="Transaksi hari ini" value={fmtNumber(data.movementsToday)} />
+            <Stat label="Terjual hari ini" value={fmtNumber(data.soldToday)} unit="pcs" />
+            <Stat label="Barang masuk hari ini" value={fmtNumber(data.incomingToday)} unit="pcs" />
+            <Stat label="Nilai stok (harga jual)" value={fmtRupiah(data.stockValue)} />
+          </section>
+
+          <div className="grid-2">
+            <section className="card">
+              <div className="card-head">
+                <h2>
+                  <Icon name="alert" size={18} /> Stok menipis
+                </h2>
+                <Link to="/barang" className="link">
+                  Lihat semua barang
+                </Link>
+              </div>
+              {data.lowStock.length === 0 ? (
+                <p className="muted">Semua stok aman.</p>
+              ) : (
+                <ul className="rows">
+                  {data.lowStock.map((p) => (
+                    <li key={p.id}>
+                      <div>
+                        <strong>{p.name}</strong>
+                        <small className="muted">
+                          {p.sku} · minimum {p.minStock}
+                        </small>
+                      </div>
+                      <div className="right">
+                        <span className={`pill ${p.totalStock === 0 ? 'danger' : 'warn'}`}>{p.totalStock} tersisa</span>
+                        <small className="muted">
+                          G {p.stockGudang} · D {p.stockDisplay}
+                        </small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="card">
+              <div className="card-head">
+                <h2>
+                  <Icon name="list" size={18} /> Aktivitas terakhir
+                </h2>
+                <Link to="/riwayat" className="link">
+                  Riwayat lengkap
+                </Link>
+              </div>
+              {data.recentMovements.length === 0 ? (
+                <p className="muted">Belum ada transaksi stok.</p>
+              ) : (
+                <ul className="rows">
+                  {data.recentMovements.map((m) => (
+                    <li key={m.id}>
+                      <div>
+                        <strong>{m.productName}</strong>
+                        <small className="muted">
+                          {m.userName} · {fmtDateTime(m.createdAt)}
+                        </small>
+                      </div>
+                      <div className="right">
+                        <MovementBadge type={m.type} />
+                        <small className="muted">{m.quantity} pcs</small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Stat({ label, value, unit, tone }) {
+  return (
+    <div className={`stat ${tone || ''}`}>
+      <span className="stat-label">{label}</span>
+      <span className="stat-value">
+        {value}
+        {unit && <small> {unit}</small>}
+      </span>
+    </div>
+  );
+}

@@ -1,0 +1,66 @@
+const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const TOKEN_KEY = 'stok_token';
+
+export function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* penyimpanan browser tidak tersedia */
+  }
+}
+
+let onUnauthorized = () => {};
+export function setUnauthorizedHandler(fn) {
+  onUnauthorized = fn;
+}
+
+/** Pemanggil REST API backend. Melempar Error berisi pesan yang siap ditampilkan. */
+export async function api(path, { method = 'GET', body, params } = {}) {
+  let url = BASE + path;
+  if (params) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.append(k, v);
+    });
+    const s = qs.toString();
+    if (s) url += '?' + s;
+  }
+
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  if (token) headers.Authorization = 'Bearer ' + token;
+
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server. Cek internet, atau tunggu sebentar lalu coba lagi.');
+  }
+
+  if (res.status === 401 && path !== '/api/auth/login') onUnauthorized();
+  if (res.status === 204) return null;
+
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  if (!res.ok) throw new Error((data && data.message) || `Terjadi kesalahan (${res.status})`);
+  return data;
+}

@@ -1,0 +1,130 @@
+package id.unairstore.stok.dto;
+
+import id.unairstore.stok.model.AppUser;
+import id.unairstore.stok.model.MovementType;
+import id.unairstore.stok.model.Product;
+import id.unairstore.stok.model.Role;
+import id.unairstore.stok.model.StockMovement;
+import jakarta.validation.constraints.*;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/** Semua objek request/response API dikumpulkan di sini. */
+public final class Dtos {
+
+    private Dtos() {
+    }
+
+    // ---------- Auth ----------
+
+    public record LoginRequest(
+            @NotBlank(message = "Username wajib diisi") String username,
+            @NotBlank(message = "Password wajib diisi") String password) {
+    }
+
+    public record LoginResponse(String token, UserResponse user) {
+    }
+
+    // ---------- User ----------
+
+    public record UserResponse(Long id, String username, String fullName, Role role, boolean active,
+                               OffsetDateTime createdAt) {
+        public static UserResponse from(AppUser u) {
+            return new UserResponse(u.getId(), u.getUsername(), u.getFullName(), u.getRole(), u.isActive(),
+                    u.getCreatedAt());
+        }
+    }
+
+    public record CreateUserRequest(
+            @NotBlank(message = "Username wajib diisi")
+            @Pattern(regexp = "^[a-zA-Z0-9._]{3,50}$",
+                    message = "Username 3-50 karakter: huruf, angka, titik, atau underscore")
+            String username,
+            @NotBlank(message = "Nama lengkap wajib diisi") @Size(max = 100) String fullName,
+            @NotBlank(message = "Password wajib diisi")
+            @Size(min = 6, max = 72, message = "Password minimal 6 karakter") String password,
+            @NotNull(message = "Peran wajib dipilih") Role role) {
+    }
+
+    public record UpdateUserRequest(
+            @NotBlank(message = "Nama lengkap wajib diisi") @Size(max = 100) String fullName,
+            @NotNull(message = "Peran wajib dipilih") Role role,
+            @NotNull Boolean active,
+            /* kosongkan kalau tidak mengganti password */
+            @Size(max = 72) String newPassword) {
+    }
+
+    public record ChangePasswordRequest(
+            @NotBlank(message = "Password lama wajib diisi") String oldPassword,
+            @NotBlank(message = "Password baru wajib diisi")
+            @Size(min = 6, max = 72, message = "Password baru minimal 6 karakter") String newPassword) {
+    }
+
+    // ---------- Product ----------
+
+    public record ProductRequest(
+            @NotBlank(message = "Kode barang (SKU) wajib diisi") @Size(max = 40) String sku,
+            @NotBlank(message = "Nama barang wajib diisi") @Size(max = 150) String name,
+            @NotBlank(message = "Kategori wajib diisi") @Size(max = 60) String category,
+            @NotNull(message = "Harga wajib diisi") @DecimalMin(value = "0", message = "Harga tidak boleh minus")
+            BigDecimal price,
+            @NotNull(message = "Batas stok minimum wajib diisi") @Min(value = 0, message = "Stok minimum tidak boleh minus")
+            Integer minStock) {
+    }
+
+    public record ProductResponse(Long id, String sku, String name, String category, BigDecimal price,
+                                  int minStock, int stockGudang, int stockDisplay, int totalStock,
+                                  boolean lowStock, boolean active, OffsetDateTime updatedAt) {
+        public static ProductResponse from(Product p) {
+            return new ProductResponse(p.getId(), p.getSku(), p.getName(), p.getCategory(), p.getPrice(),
+                    p.getMinStock(), p.getStockGudang(), p.getStockDisplay(), p.getTotalStock(),
+                    p.isLowStock(), p.isActive(), p.getUpdatedAt());
+        }
+    }
+
+    // ---------- Stock movement ----------
+
+    public record MovementRequest(
+            @NotNull(message = "Barang wajib dipilih") Long productId,
+            @NotNull(message = "Jenis transaksi wajib dipilih") MovementType type,
+            /* dipakai semua jenis kecuali STOK_OPNAME */
+            @Min(value = 1, message = "Jumlah minimal 1") @Max(value = 100000, message = "Jumlah terlalu besar")
+            Integer quantity,
+            /* khusus STOK_OPNAME: hasil hitung fisik */
+            @Min(value = 0, message = "Stok gudang tidak boleh minus") Integer countGudang,
+            @Min(value = 0, message = "Stok display tidak boleh minus") Integer countDisplay,
+            @Size(max = 255, message = "Catatan maksimal 255 karakter") String note) {
+    }
+
+    public record MovementResponse(Long id, OffsetDateTime createdAt, MovementType type, int quantity,
+                                   int gudangAfter, int displayAfter, String note,
+                                   Long productId, String productSku, String productName,
+                                   Long userId, String userName) {
+        public static MovementResponse from(StockMovement m) {
+            return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
+                    m.getGudangAfter(), m.getDisplayAfter(), m.getNote(),
+                    m.getProduct().getId(), m.getProduct().getSku(), m.getProduct().getName(),
+                    m.getUser().getId(), m.getUser().getFullName());
+        }
+    }
+
+    public record PageResponse<T>(List<T> items, int page, int size, long totalItems, int totalPages) {
+    }
+
+    // ---------- Dashboard ----------
+
+    public record DashboardResponse(
+            long productCount,
+            long totalGudang,
+            long totalDisplay,
+            BigDecimal stockValue,
+            long lowStockCount,
+            long movementsToday,
+            long soldToday,
+            long incomingToday,
+            List<ProductResponse> lowStock,
+            List<MovementResponse> recentMovements) {
+    }
+}

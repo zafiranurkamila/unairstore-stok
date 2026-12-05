@@ -1,0 +1,63 @@
+package id.unairstore.stok.model;
+
+import jakarta.persistence.*;
+
+import java.time.OffsetDateTime;
+
+@Entity
+@Table(name = "stock_movements")
+public class StockMovement {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id", nullable = false)
+    private Product product;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private AppUser user;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private MovementType type;
+
+    @Column(nullable = false)
+    private int quantity;
+
+    @Column(name = "gudang_after", nullable = false)
+    private int gudangAfter;
+
+    @Column(name = "display_after", nullable = false)
+    private int displayAfter;
+
+    @Column(length = 255)
+    private String note;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @PrePersist
+    void onCreate() {
+        createdAt = OffsetDateTime.now();
+    }
+
+    public Long getId() { return id; }
+    public Product getProduct() { return product; }
+    public void setProduct(Product product) { this.product = product; }
+    public AppUser getUser() { return user; }
+    public void setUser(AppUser user) { this.user = user; }
+    public MovementType getType() { return type; }
+    public void setType(MovementType type) { this.type = type; }
+    public int getQuantity() { return quantity; }
+    public void setQuantity(int quantity) { this.quantity = quantity; }
+    public int getGudangAfter() { return gudangAfter; }
+    public void setGudangAfter(int gudangAfter) { this.gudangAfter = gudangAfter; }
+    public int getDisplayAfter() { return displayAfter; }
+    public void setDisplayAfter(int displayAfter) { this.displayAfter = displayAfter; }
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
+    public OffsetDateTime getCreatedAt() { return createdAt; }
+}
