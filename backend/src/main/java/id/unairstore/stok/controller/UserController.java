@@ -33,6 +33,12 @@ public class UserController {
         return userService.create(req);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        userService.delete(id, SecurityUtils.currentUser().id());
+    }
+
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest req) {
         return userService.update(id, req, SecurityUtils.currentUser().id());

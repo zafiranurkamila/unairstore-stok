@@ -30,6 +30,8 @@ public interface StockMovementRepository
 
     long countByCreatedAtGreaterThanEqual(OffsetDateTime from);
 
+    long countByUser_Id(Long userId);
+
     @Query("select coalesce(sum(m.quantity), 0) from StockMovement m " +
            "where m.type = :type and m.createdAt >= :from")
     long sumQuantityByTypeSince(@Param("type") MovementType type, @Param("from") OffsetDateTime from);

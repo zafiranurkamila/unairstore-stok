@@ -124,6 +124,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger:hover { background: #a42b22; }
 .confirm-msg { margin: 0; color: var(--text); }
+.btn.danger-text { color: var(--danger); border-color: transparent; }
+.btn.danger-text:hover { background: var(--danger-bg); border-color: transparent; }
 .btn.small { padding: 6px 11px; font-size: 0.82rem; border-radius: 9px; }
 .btn.block { width: 100%; padding: 12px; }
 .icon-btn { border: 0; background: transparent; cursor: pointer; padding: 6px; border-radius: 8px; color: var(--muted); }
@@ -198,7 +200,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(242, 183, 5,
 input:disabled, select:disabled { background: #f3f1ea; color: var(--muted); }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; white-space: nowrap; cursor: pointer; }
 .check input { width: auto; accent-color: var(--gold-600); }
-.field-check { padding-top: 30px; }
+.field-check { align-self: end; min-height: 45px; padding: 0; display: flex; align-items: center; }
 
 .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
 .toolbar select { width: auto; min-width: 170px; }
@@ -441,7 +443,7 @@ td .with-thumb { min-width: 220px; }
   /* input 16px supaya iPhone tidak otomatis zoom */
   input, select, textarea { font-size: 16px; padding: 11px 12px; }
   .form-row { grid-template-columns: minmax(0, 1fr); }
-  .field-check { padding-top: 0; }
+  .field-check { align-self: start; min-height: 0; }
   .card { padding: 14px; border-radius: 14px; margin-bottom: 14px; }
   .btn { padding: 10px 14px; }
 

@@ -7,6 +7,7 @@ import Modal from '../components/Modal.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import { useToast } from '../toast.jsx';
 import SuccessDialog from '../components/SuccessDialog.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 export default function StaffPage() {
   const { user: me } = useAuth();
@@ -14,6 +15,34 @@ export default function StaffPage() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | user
   const [created, setCreated] = useState(null); // akun yang baru dibuat
+  const [deleting, setDeleting] = useState(null); // akun yang mau dihapus
+  const [blocked, setBlocked] = useState(null); // { user, message } kalau tidak bisa dihapus
+  const toast = useToast();
+
+  async function deleteUser(u) {
+    try {
+      await api(`/api/users/${u.id}`, { method: 'DELETE' });
+      toast.success(`Akun ${u.fullName} dihapus`);
+      load();
+    } catch (e) {
+      // akun yang sudah mencatat stok tidak bisa dihapus: tawarkan nonaktifkan
+      if (u.active && e.message.includes('Nonaktifkan')) setBlocked({ user: u, message: e.message });
+      else toast.error(e.message);
+    }
+  }
+
+  async function deactivate(u) {
+    try {
+      await api(`/api/users/${u.id}`, {
+        method: 'PUT',
+        body: { fullName: u.fullName, role: u.role, active: false, newPassword: null },
+      });
+      toast.success(`Akun ${u.fullName} dinonaktifkan`);
+      load();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  }
 
   const load = useCallback(() => {
     api('/api/users').then(setUsers).catch((e) => setError(e.message));
@@ -97,11 +126,36 @@ export default function StaffPage() {
           user={editing === 'new' ? null : editing}
           isSelf={editing !== 'new' && editing.id === me.id}
           onClose={() => setEditing(null)}
+          onDelete={(u) => {
+            setEditing(null);
+            setDeleting(u);
+          }}
           onSaved={(info) => {
             setEditing(null);
             if (info) setCreated(info);
             load();
           }}
+        />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Hapus akun staff?"
+          message={`Akun ${deleting.fullName} (${deleting.username}) akan dihapus permanen dan tidak bisa login lagi. Tindakan ini tidak bisa dibatalkan.`}
+          confirmText="Ya, hapus"
+          danger
+          onConfirm={() => deleteUser(deleting)}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {blocked && (
+        <ConfirmDialog
+          title="Akun tidak bisa dihapus"
+          message={`${blocked.message} Akun nonaktif tidak bisa login, tapi namanya tetap tercatat di riwayat.`}
+          confirmText="Nonaktifkan akun"
+          onConfirm={() => deactivate(blocked.user)}
+          onClose={() => setBlocked(null)}
         />
       )}
 
@@ -123,7 +177,7 @@ export default function StaffPage() {
   );
 }
 
-function UserForm({ user, isSelf, onClose, onSaved }) {
+function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
   const [form, setForm] = useState({
     username: user?.username || '',
     fullName: user?.fullName || '',
@@ -235,6 +289,11 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
         </label>
         <p className="muted small">Staff bisa mencatat stok dan melihat laporan. Admin juga bisa mengelola barang, staff, dan stok opname.</p>
         <div className="form-actions">
+          {user && !isSelf && (
+            <button type="button" className="btn ghost danger-text" style={{ marginRight: 'auto' }} onClick={() => onDelete(user)}>
+              Hapus akun
+            </button>
+          )}
           <button type="button" className="btn ghost" onClick={onClose}>
             Batal
           </button>
