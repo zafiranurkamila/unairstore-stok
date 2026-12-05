@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { api } from '../api.js';
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import NotificationBell from './NotificationBell.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
@@ -48,29 +48,10 @@ function Brand() {
   );
 }
 
-function LowStockBell({ count }) {
-  const label = count > 0 ? `${count} barang stok menipis` : 'Tidak ada stok menipis';
-  return (
-    <Link to="/barang?status=menipis" className="icon-circle" aria-label={label} title={label}>
-      <Icon name="bell" size={19} />
-      {count > 0 && <span className="dot-count">{count > 99 ? '99+' : count}</span>}
-    </Link>
-  );
-}
-
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
-  const location = useLocation();
-  const [lowCount, setLowCount] = useState(0);
-
-  // jumlah barang stok menipis untuk ikon lonceng, diperbarui setiap pindah halaman
-  useEffect(() => {
-    api('/api/products')
-      .then((list) => setLowCount(list.filter((p) => p.lowStock).length))
-      .catch(() => {});
-  }, [location.pathname]);
   const roleLabel = user.role === 'ADMIN' ? 'Admin' : 'Staff';
 
   return (
@@ -103,7 +84,7 @@ export default function Layout() {
       <header className="topbar">
         <Brand />
         <div className="header-right">
-          <LowStockBell count={lowCount} />
+          <NotificationBell />
           <NavLink to="/akun" aria-label="Akun saya" className="avatar-link">
             <Avatar role={user.role} size={34} />
           </NavLink>
@@ -119,7 +100,7 @@ export default function Layout() {
             <small>{today()}</small>
           </div>
           <div className="header-right">
-            <LowStockBell count={lowCount} />
+            <NotificationBell />
             <NavLink to="/akun" className="user-chip">
               <Avatar role={user.role} />
               <span>
