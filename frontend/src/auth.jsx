@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
+import { useToast } from './toast.jsx';
 
 const AuthContext = createContext(null);
 
@@ -7,19 +8,30 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(Boolean(getToken()));
 
+  const toast = useToast();
+
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
   }, []);
 
+  /** Keluar atas permintaan pengguna (dengan notifikasi). */
+  const signOut = useCallback(() => {
+    logout();
+    toast.success('Kamu berhasil keluar. Sampai jumpa!');
+  }, [logout, toast]);
+
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler(() => {
+      if (getToken()) toast.error('Sesi login sudah habis, silakan masuk lagi');
+      logout();
+    });
     if (!getToken()) return;
     api('/api/auth/me')
       .then(setUser)
       .catch(() => logout())
       .finally(() => setChecking(false));
-  }, [logout]);
+  }, [logout, toast]);
 
   const login = useCallback(async (username, password) => {
     const res = await api('/api/auth/login', { method: 'POST', body: { username, password } });
@@ -29,8 +41,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, checking, login, logout, isAdmin: user?.role === 'ADMIN' }),
-    [user, checking, login, logout]
+    () => ({ user, checking, login, logout: signOut, isAdmin: user?.role === 'ADMIN' }),
+    [user, checking, login, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -4,6 +4,8 @@ import { useAuth } from '../auth.jsx';
 import { fmtDateTime } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
+import { useToast } from '../toast.jsx';
 
 export default function StaffPage() {
   const { user: me } = useAuth();
@@ -89,14 +91,36 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
     active: user ? user.active : true,
     password: '',
   });
+  const toast = useToast();
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const set = (k) => (e) => {
+    setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+    clearError(setErrors, k);
+  };
+  const cls = (k) => `field ${errors[k] ? 'invalid' : ''}`;
+
+  function validate() {
+    const v = {};
+    if (!form.fullName.trim()) v.fullName = 'Nama lengkap wajib diisi';
+    if (!user) {
+      if (!form.username.trim()) v.username = 'Username wajib diisi';
+      else if (!/^[a-zA-Z0-9._]{3,50}$/.test(form.username.trim()))
+        v.username = 'Username 3–50 karakter, hanya huruf, angka, titik, atau underscore (tanpa spasi)';
+      if (!form.password) v.password = 'Password awal wajib diisi';
+    }
+    if (form.password && form.password.length < 6) v.password = 'Password minimal 6 karakter';
+    return v;
+  }
 
   async function submit(e) {
     e.preventDefault();
-    setSaving(true);
     setError('');
+    const v = validate();
+    setErrors(v);
+    if (hasErrors(v)) return;
+    setSaving(true);
     try {
       if (user) {
         await api(`/api/users/${user.id}`, {
@@ -106,9 +130,10 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
       } else {
         await api('/api/users', {
           method: 'POST',
-          body: { username: form.username, fullName: form.fullName, role: form.role, password: form.password },
+          body: { username: form.username.trim(), fullName: form.fullName, role: form.role, password: form.password },
         });
       }
+      toast.success(user ? `Akun ${form.fullName.trim()} diperbarui` : `Akun ${form.fullName.trim()} berhasil dibuat`);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -118,23 +143,24 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
 
   return (
     <Modal title={user ? 'Edit akun' : 'Tambah staff'} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
+      <form className="form" onSubmit={submit} noValidate>
         {error && <div className="alert error">{error}</div>}
-        <label className="field">
+        <label className={cls('fullName')}>
           <span>Nama lengkap</span>
-          <input value={form.fullName} onChange={set('fullName')} required maxLength={100} />
+          <input value={form.fullName} onChange={set('fullName')} maxLength={100} placeholder="mis. Siti Rahma" />
+          <FieldError msg={errors.fullName} />
         </label>
-        <label className="field">
+        <label className={cls('username')}>
           <span>Username</span>
           <input
             value={form.username}
             onChange={set('username')}
             disabled={Boolean(user)}
-            required
-            pattern="[a-zA-Z0-9._]{3,50}"
-            title="3-50 karakter: huruf, angka, titik, atau underscore"
             autoComplete="off"
+            autoCapitalize="none"
+            placeholder="mis. siti.rahma"
           />
+          {user ? <small className="hint">Username tidak bisa diubah</small> : <FieldError msg={errors.username} />}
         </label>
         <div className="form-row">
           <label className="field">
@@ -150,25 +176,17 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
             </label>
           )}
         </div>
-        <label className="field">
+        <label className={cls('password')}>
           <span>{user ? 'Password baru (kosongkan kalau tidak diganti)' : 'Password awal'}</span>
-          <input
-            type="password"
-            value={form.password}
-            onChange={set('password')}
-            minLength={6}
-            required={!user}
-            autoComplete="new-password"
-          />
+          <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" />
+          {errors.password ? <FieldError msg={errors.password} /> : <small className="hint">Minimal 6 karakter</small>}
         </label>
         <p className="muted small">Staff bisa mencatat stok dan melihat laporan. Admin juga bisa mengelola barang, staff, dan stok opname.</p>
         <div className="form-actions">
           <button type="button" className="btn ghost" onClick={onClose}>
             Batal
           </button>
-          <button className="btn primary" disabled={saving}>
-            {saving ? 'Menyimpan…' : 'Simpan'}
-          </button>
+          <SubmitButton loading={saving}>Simpan</SubmitButton>
         </div>
       </form>
     </Modal>

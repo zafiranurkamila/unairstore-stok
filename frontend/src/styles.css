@@ -92,6 +92,9 @@ button, input, select { font: inherit; color: inherit; }
 .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: var(--navy-600); }
 .btn.ghost { background: transparent; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { background: #9b1c13; }
+.confirm-msg { margin: 0; color: var(--text); }
 .btn.small { padding: 5px 10px; font-size: 0.85rem; border-radius: 7px; }
 .btn.block { width: 100%; padding: 12px; }
 .icon-btn { border: 0; background: transparent; cursor: pointer; padding: 6px; border-radius: 8px; color: var(--muted); }
@@ -184,6 +187,39 @@ input:disabled, select:disabled { background: #f2f4f7; color: var(--muted); }
 .preview strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .preview.invalid { background: var(--danger-bg); color: var(--danger); }
 .preview p { margin: 0; flex-basis: 100%; }
+
+/* ---------- Validasi form ---------- */
+.field-error { color: var(--danger); font-size: 0.82rem; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.field-error::before { content: '!'; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700; flex: none; }
+.field.invalid input, .field.invalid select, input.invalid, select.invalid { border-color: var(--danger); background: #fffafa; }
+.field.invalid input:focus, .field.invalid select:focus, input.invalid:focus { outline-color: rgba(180, 35, 24, 0.3); }
+.field .hint { color: var(--muted); font-size: 0.8rem; }
+.password-wrap { position: relative; display: flex; align-items: center; }
+.password-wrap input { padding-right: 70px; }
+.password-toggle { position: absolute; right: 6px; border: 0; background: transparent; color: var(--navy-600); font-weight: 600; font-size: 0.82rem; cursor: pointer; padding: 6px 8px; border-radius: 6px; }
+.password-toggle:hover { background: var(--bg); }
+
+/* ---------- Loading ---------- */
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; animation: spin 0.7s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-block { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); padding: 28px; }
+
+/* ---------- Toast ---------- */
+.toast-area { position: fixed; top: 16px; right: 16px; z-index: 100; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 12px;
+  background: var(--surface); box-shadow: 0 10px 30px rgba(16, 24, 40, 0.18); border-left: 4px solid var(--info);
+  animation: toast-in 0.2s ease-out; font-size: 0.92rem;
+}
+.toast.success { border-left-color: var(--ok); }
+.toast.error { border-left-color: var(--danger); }
+.toast-icon { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 0.8rem; flex: none; background: var(--info); }
+.toast.success .toast-icon { background: var(--ok); }
+.toast.error .toast-icon { background: var(--danger); }
+.toast-msg { flex: 1; padding-top: 1px; }
+.toast-close { border: 0; background: transparent; font-size: 1.2rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) { .toast-area { top: auto; bottom: 84px; right: 16px; left: 16px; width: auto; } }
 
 /* ---------- Modal ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.45); display: grid; place-items: center; padding: 16px; z-index: 50; }

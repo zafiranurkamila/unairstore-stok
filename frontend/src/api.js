@@ -48,7 +48,7 @@ export async function api(path, { method = 'GET', body, params } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error('Tidak bisa terhubung ke server. Cek internet, atau tunggu sebentar lalu coba lagi.');
+    throw new Error('Koneksi bermasalah. Periksa internet kamu, lalu coba lagi.');
   }
 
   if (res.status === 401 && path !== '/api/auth/login') onUnauthorized();
@@ -61,6 +61,9 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   } catch {
     data = null;
   }
-  if (!res.ok) throw new Error((data && data.message) || `Terjadi kesalahan (${res.status})`);
+  if (!res.ok) {
+    const fallback = res.status >= 500 ? 'Server sedang bermasalah, coba lagi sebentar.' : `Terjadi kesalahan (${res.status})`;
+    throw new Error((data && data.message) || fallback);
+  }
   return data;
 }

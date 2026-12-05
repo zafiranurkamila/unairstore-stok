@@ -1,35 +1,46 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
+import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
+import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const toast = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [slow, setSlow] = useState(false);
 
-  async function submit(e) {
-    e.preventDefault();
+  function validate() {
+    const e = {};
+    if (!username.trim()) e.username = 'Username wajib diisi';
+    if (!password) e.password = 'Password wajib diisi';
+    return e;
+  }
+
+  async function submit(ev) {
+    ev.preventDefault();
     setError('');
+    const e = validate();
+    setErrors(e);
+    if (hasErrors(e)) return;
+
     setLoading(true);
-    // server gratis bisa butuh waktu untuk "bangun"; beri tahu pengguna
-    const timer = setTimeout(() => setSlow(true), 4000);
     try {
-      await login(username.trim(), password);
+      const user = await login(username.trim(), password);
+      toast.success(`Selamat datang, ${user.fullName.split(' ')[0]}!`);
     } catch (err) {
       setError(err.message);
-    } finally {
-      clearTimeout(timer);
-      setSlow(false);
       setLoading(false);
     }
   }
 
   return (
     <div className="login-wrap">
-      <form className="login-card" onSubmit={submit}>
+      <form className="login-card" onSubmit={submit} noValidate>
         <div className="login-brand">
           <span className="brand-mark big" aria-hidden="true">
             <Icon name="box" size={28} />
@@ -40,25 +51,51 @@ export default function LoginPage() {
 
         {error && <div className="alert error">{error}</div>}
 
-        <label className="field">
+        <label className={`field ${errors.username ? 'invalid' : ''}`}>
           <span>Username</span>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
-        </label>
-        <label className="field">
-          <span>Password</span>
           <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              clearError(setErrors, 'username');
+            }}
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder="mis. admin"
+            autoFocus
+            aria-invalid={Boolean(errors.username)}
           />
+          <FieldError msg={errors.username} />
         </label>
 
-        <button className="btn primary block" disabled={loading}>
-          {loading ? 'Memproses…' : 'Masuk'}
-        </button>
-        {slow && <p className="muted small center">Server sedang dibangunkan, tunggu sebentar (maks. ±1 menit)…</p>}
+        <label className={`field ${errors.password ? 'invalid' : ''}`}>
+          <span>Password</span>
+          <div className="password-wrap">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearError(setErrors, 'password');
+              }}
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+            >
+              {showPassword ? 'Sembunyi' : 'Lihat'}
+            </button>
+          </div>
+          <FieldError msg={errors.password} />
+        </label>
+
+        <SubmitButton loading={loading} loadingText="Memeriksa akun…" className="btn primary block">
+          Masuk
+        </SubmitButton>
       </form>
     </div>
   );

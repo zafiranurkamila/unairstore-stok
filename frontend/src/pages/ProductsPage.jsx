@@ -5,11 +5,15 @@ import { useAuth } from '../auth.jsx';
 import { fmtNumber, fmtRupiah } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
+import { useToast } from '../toast.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 const EMPTY = { sku: '', name: '', category: '', price: '', minStock: 5 };
 
 export default function ProductsPage() {
   const { isAdmin } = useAuth();
+  const toast = useToast();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,6 +22,7 @@ export default function ProductsPage() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState(null); // null | 'new' | product
+  const [confirming, setConfirming] = useState(null); // barang yang mau diaktif/nonaktifkan
 
   const load = useCallback(() => {
     setLoading(true);
@@ -40,13 +45,12 @@ export default function ProductsPage() {
   });
 
   async function toggleActive(p) {
-    const verb = p.active ? 'nonaktifkan' : 'aktifkan lagi';
-    if (!window.confirm(`Yakin ${verb} "${p.name}"? Riwayat stoknya tetap tersimpan.`)) return;
     try {
       await api(`/api/products/${p.id}/active`, { method: 'PATCH', body: { active: !p.active } });
+      toast.success(p.active ? `"${p.name}" dinonaktifkan` : `"${p.name}" diaktifkan lagi`);
       load();
     } catch (e) {
-      setError(e.message);
+      toast.error(e.message);
     }
   }
 
@@ -158,7 +162,7 @@ export default function ProductsPage() {
                           <button className="btn small ghost" onClick={() => setEditing(p)}>
                             Edit
                           </button>
-                          <button className="btn small ghost" onClick={() => toggleActive(p)}>
+                          <button className="btn small ghost" onClick={() => setConfirming(p)}>
                             {p.active ? 'Nonaktifkan' : 'Aktifkan'}
                           </button>
                         </>
@@ -170,6 +174,21 @@ export default function ProductsPage() {
           </table>
         </div>
       </div>
+
+      {confirming && (
+        <ConfirmDialog
+          title={confirming.active ? 'Nonaktifkan barang?' : 'Aktifkan lagi barang?'}
+          message={
+            confirming.active
+              ? `"${confirming.name}" tidak akan muncul lagi di pilihan catat stok. Riwayat stoknya tetap tersimpan.`
+              : `"${confirming.name}" akan muncul lagi di daftar barang dan pilihan catat stok.`
+          }
+          confirmText={confirming.active ? 'Ya, nonaktifkan' : 'Ya, aktifkan'}
+          danger={confirming.active}
+          onConfirm={() => toggleActive(confirming)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
 
       {editing && (
         <ProductForm
@@ -186,24 +205,51 @@ export default function ProductsPage() {
   );
 }
 
+function validateProduct(form) {
+  const e = {};
+  const sku = form.sku.trim();
+  if (!sku) e.sku = 'Kode barang wajib diisi';
+  else if (!/^[A-Za-z0-9-]{2,40}$/.test(sku)) e.sku = 'Hanya huruf, angka, dan tanda strip (2–40 karakter)';
+  if (!form.category.trim()) e.category = 'Kategori wajib diisi';
+  if (!form.name.trim()) e.name = 'Nama barang wajib diisi';
+  else if (form.name.trim().length < 3) e.name = 'Nama barang minimal 3 karakter';
+  if (form.price === '' || form.price === null) e.price = 'Harga wajib diisi';
+  else if (Number(form.price) < 0) e.price = 'Harga tidak boleh minus';
+  if (form.minStock === '' || form.minStock === null) e.minStock = 'Batas stok wajib diisi';
+  else if (Number(form.minStock) < 0 || !Number.isInteger(Number(form.minStock)))
+    e.minStock = 'Harus bilangan bulat 0 atau lebih';
+  return e;
+}
+
 function ProductForm({ product, categories, onClose, onSaved }) {
+  const toast = useToast();
   const [form, setForm] = useState(
     product
       ? { sku: product.sku, name: product.name, category: product.category, price: product.price, minStock: product.minStock }
       : EMPTY
   );
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const set = (k) => (e) => {
+    setForm({ ...form, [k]: e.target.value });
+    clearError(setErrors, k);
+  };
+  const cls = (k) => `field ${errors[k] ? 'invalid' : ''}`;
 
   async function submit(e) {
     e.preventDefault();
-    setSaving(true);
     setError('');
+    const v = validateProduct(form);
+    setErrors(v);
+    if (hasErrors(v)) return;
+
+    setSaving(true);
     const body = { ...form, price: Number(form.price) || 0, minStock: Number(form.minStock) || 0 };
     try {
       if (product) await api(`/api/products/${product.id}`, { method: 'PUT', body });
       else await api('/api/products', { method: 'POST', body });
+      toast.success(product ? `Perubahan "${form.name.trim()}" disimpan` : `Barang "${form.name.trim()}" ditambahkan`);
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -213,35 +259,40 @@ function ProductForm({ product, categories, onClose, onSaved }) {
 
   return (
     <Modal title={product ? 'Edit barang' : 'Tambah barang'} onClose={onClose}>
-      <form onSubmit={submit} className="form">
+      <form onSubmit={submit} className="form" noValidate>
         {error && <div className="alert error">{error}</div>}
         <div className="form-row">
-          <label className="field">
+          <label className={cls('sku')}>
             <span>Kode barang (SKU)</span>
-            <input value={form.sku} onChange={set('sku')} placeholder="mis. KAOS-UA-L" required maxLength={40} />
+            <input value={form.sku} onChange={set('sku')} placeholder="mis. APP-011" maxLength={40} />
+            <FieldError msg={errors.sku} />
           </label>
-          <label className="field">
+          <label className={cls('category')}>
             <span>Kategori</span>
-            <input value={form.category} onChange={set('category')} list="category-list" placeholder="mis. Kaos" required maxLength={60} />
+            <input value={form.category} onChange={set('category')} list="category-list" placeholder="mis. Apparel" maxLength={60} />
             <datalist id="category-list">
               {categories.map((c) => (
                 <option key={c} value={c} />
               ))}
             </datalist>
+            <FieldError msg={errors.category} />
           </label>
         </div>
-        <label className="field">
+        <label className={cls('name')}>
           <span>Nama barang</span>
-          <input value={form.name} onChange={set('name')} placeholder="mis. Kaos Unair Biru Ukuran L" required maxLength={150} />
+          <input value={form.name} onChange={set('name')} placeholder="mis. T-Shirt Basic Navy" maxLength={150} />
+          <FieldError msg={errors.name} />
         </label>
         <div className="form-row">
-          <label className="field">
+          <label className={cls('price')}>
             <span>Harga jual (Rp)</span>
-            <input type="number" min="0" step="500" value={form.price} onChange={set('price')} required />
+            <input type="number" min="0" step="500" inputMode="numeric" value={form.price} onChange={set('price')} placeholder="mis. 150000" />
+            <FieldError msg={errors.price} />
           </label>
-          <label className="field">
+          <label className={cls('minStock')}>
             <span>Batas stok menipis</span>
-            <input type="number" min="0" value={form.minStock} onChange={set('minStock')} required />
+            <input type="number" min="0" inputMode="numeric" value={form.minStock} onChange={set('minStock')} />
+            <FieldError msg={errors.minStock} />
           </label>
         </div>
         {!product && (
@@ -253,9 +304,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
           <button type="button" className="btn ghost" onClick={onClose}>
             Batal
           </button>
-          <button className="btn primary" disabled={saving}>
-            {saving ? 'Menyimpan…' : 'Simpan'}
-          </button>
+          <SubmitButton loading={saving}>Simpan</SubmitButton>
         </div>
       </form>
     </Modal>

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: 'home', end: true },
@@ -12,6 +14,7 @@ const NAV = [
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
 
   return (
@@ -42,7 +45,7 @@ export default function Layout() {
               <small>{user.role === 'ADMIN' ? 'Admin' : 'Staff'}</small>
             </span>
           </NavLink>
-          <button className="btn ghost small" onClick={logout}>
+          <button className="btn ghost small" onClick={() => setConfirmLogout(true)}>
             Keluar
           </button>
         </div>
@@ -72,6 +75,17 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
+
+      {confirmLogout && (
+        <ConfirmDialog
+          title="Keluar dari akun?"
+          message={`Kamu akan keluar dari akun ${user.fullName}. Data yang sudah disimpan tetap aman.`}
+          confirmText="Ya, keluar"
+          danger
+          onConfirm={logout}
+          onClose={() => setConfirmLogout(false)}
+        />
+      )}
     </div>
   );
 }
