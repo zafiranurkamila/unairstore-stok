@@ -1,10 +1,10 @@
 export const MOVEMENT_TYPES = {
   MASUK: { label: 'Barang masuk', hint: 'Barang datang, masuk ke gudang', tone: 'in', admin: false },
-  PINDAH_DISPLAY: { label: 'Gudang → Display', hint: 'Ambil dari gudang untuk dipajang', tone: 'move', admin: false },
-  KEMBALI_GUDANG: { label: 'Display → Gudang', hint: 'Kembalikan barang display ke gudang', tone: 'move', admin: false },
+  PINDAH_DISPLAY: { label: 'Pindah ke display', hint: 'Ambil dari gudang untuk dipajang', tone: 'move', admin: false },
+  KEMBALI_GUDANG: { label: 'Kembali ke gudang', hint: 'Kembalikan barang display ke gudang', tone: 'move', admin: false },
   TERJUAL: { label: 'Terjual', hint: 'Barang display laku terjual', tone: 'out', admin: false },
-  RUSAK_GUDANG: { label: 'Rusak/hilang (gudang)', hint: 'Kurangi stok gudang', tone: 'bad', admin: false },
-  RUSAK_DISPLAY: { label: 'Rusak/hilang (display)', hint: 'Kurangi stok display', tone: 'bad', admin: false },
+  RUSAK_GUDANG: { label: 'Rusak di gudang', hint: 'Barang rusak atau hilang, stok gudang berkurang', tone: 'bad', admin: false },
+  RUSAK_DISPLAY: { label: 'Rusak di display', hint: 'Barang rusak atau hilang, stok display berkurang', tone: 'bad', admin: false },
   STOK_OPNAME: { label: 'Stok opname', hint: 'Samakan dengan hasil hitung fisik', tone: 'adjust', admin: true },
 };
 

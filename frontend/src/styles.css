@@ -208,16 +208,15 @@ input:disabled, select:disabled { background: #f3f1ea; color: var(--muted); }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
 .filters .quick { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; }
 
-.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.type-option {
-  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
-  border: 1.5px solid var(--border); background: #fff !important; color: var(--text) !important;
+.type-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.type-chip {
+  position: relative; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 500;
+  border: 1px solid var(--border-strong); background: #fff; color: var(--text);
 }
-.type-option input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
-.type-option small { color: var(--muted); font-size: 0.8rem; }
-.type-option:hover { border-color: var(--border-strong); }
-.type-option.selected { border-color: var(--gold); background: var(--gold-50) !important; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.18); }
-.type-option:focus-within { outline: 3px solid rgba(242, 183, 5, 0.3); }
+.type-chip input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
+.type-chip:hover { background: var(--soft); }
+.type-chip.selected { background: var(--gold); border-color: var(--gold); color: var(--navy); font-weight: 600; }
+.type-chip:focus-within { outline: 3px solid rgba(242, 183, 5, 0.3); }
 
 .preview { display: flex; gap: 24px; flex-wrap: wrap; padding: 14px 16px; border-radius: 12px; background: var(--gold-50); border: 1px solid var(--gold-100); align-items: center; }
 .preview > div { display: flex; flex-direction: column; }
@@ -225,6 +224,7 @@ input:disabled, select:disabled { background: #f3f1ea; color: var(--muted); }
 .preview.invalid { background: var(--danger-bg); border-color: #f6cfcb; color: var(--danger); }
 .preview.invalid strong { color: var(--danger); }
 .preview p { margin: 0; flex-basis: 100%; }
+.preview .jadi { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin: 0 4px; }
 
 /* ---------- Halaman barang: filter + grid kartu ---------- */
 .catalog { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: start; }

@@ -503,7 +503,7 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
         </div>
         {!product && (
           <p className="muted small">
-            Barang baru dimulai dengan stok 0. Setelah disimpan, catat stok awal lewat menu <strong>Catat Stok → Barang masuk</strong>.
+            Barang baru dimulai dengan stok 0. Setelah disimpan, catat stok awal lewat menu <strong>Catat Stok</strong>, pilih <strong>Barang masuk</strong>.
           </p>
         )}
         <div className="form-actions">

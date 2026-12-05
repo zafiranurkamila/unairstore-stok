@@ -149,15 +149,15 @@ export default function RecordPage() {
       <form className="card form" onSubmit={submit} noValidate>
         <fieldset className="field">
           <legend>1. Jenis transaksi</legend>
-          <div className="type-grid">
+          <div className="type-chips" role="radiogroup">
             {types.map(([key, t]) => (
-              <label key={key} className={`type-option tone-${t.tone} ${type === key ? 'selected' : ''}`}>
+              <label key={key} className={`type-chip ${type === key ? 'selected' : ''}`}>
                 <input type="radio" name="type" value={key} checked={type === key} onChange={() => changeType(key)} />
-                <strong>{t.label}</strong>
-                <small>{t.hint}</small>
+                {t.label}
               </label>
             ))}
           </div>
+          <small className="hint">{MOVEMENT_TYPES[type].hint}</small>
         </fieldset>
 
         <div className={`field ${errors.product ? 'invalid' : ''}`}>
@@ -274,13 +274,13 @@ export default function RecordPage() {
             <div>
               <span className="muted small">Gudang</span>
               <strong>
-                {product.stockGudang} → {preview ? preview.gudang : '?'}
+                {product.stockGudang} <span className="jadi">jadi</span> {preview ? preview.gudang : '?'}
               </strong>
             </div>
             <div>
               <span className="muted small">Display</span>
               <strong>
-                {product.stockDisplay} → {preview ? preview.display : '?'}
+                {product.stockDisplay} <span className="jadi">jadi</span> {preview ? preview.display : '?'}
               </strong>
             </div>
             {!preview && <p className="small">Stok tidak cukup untuk jumlah ini.</p>}
