@@ -54,12 +54,17 @@ export default function ProductsPage() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [status, setStatus] = useState(searchParams.get('status') || '');
   useEffect(() => {
     const s = searchParams.get('status');
-    if (s) setStatus(s);
-  }, [searchParams]);
+    if (s) {
+      setStatus(s);
+      setCategory('');
+      setQuery('');
+      setSearchParams({}, { replace: true }); // filter dari notifikasi cukup dipakai sekali
+    }
+  }, [searchParams, setSearchParams]);
   const [showInactive, setShowInactive] = useState(false);
   const [view, setView] = useState(() => localStorage.getItem('stok_view') || 'grid');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -118,6 +123,12 @@ export default function ProductsPage() {
   }
 
   const activeFilters = (category ? 1 : 0) + (status ? 1 : 0);
+
+  function clearFilters() {
+    setCategory('');
+    setStatus('');
+    setQuery('');
+  }
 
   async function runExport(format) {
     const parts = [];
@@ -200,15 +211,18 @@ export default function ProductsPage() {
             <span className="result">
               Menampilkan <strong>{filtered.length}</strong> dari {products.length} barang
             </span>
+            {category && (
+              <button className="filter-chip" onClick={() => setCategory('')} aria-label={`Hapus filter kategori ${category}`}>
+                {category} <Icon name="x" size={14} />
+              </button>
+            )}
+            {status && (
+              <button className="filter-chip" onClick={() => setStatus('')} aria-label="Hapus filter status">
+                {STATUS.find((s) => s.key === status)?.label} <Icon name="x" size={14} />
+              </button>
+            )}
             {(activeFilters > 0 || q) && (
-              <button
-                className="btn small ghost"
-                onClick={() => {
-                  setCategory('');
-                  setStatus('');
-                  setQuery('');
-                }}
-              >
+              <button className="btn small ghost" onClick={clearFilters}>
                 Hapus filter
               </button>
             )}
@@ -220,7 +234,20 @@ export default function ProductsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="card empty">
-              {products.length === 0 ? 'Belum ada barang. Admin bisa menambahkan lewat tombol "Tambah barang".' : 'Tidak ada barang yang cocok.'}
+              {products.length === 0 ? (
+                'Belum ada barang. Admin bisa menambahkan lewat tombol "Tambah barang".'
+              ) : (
+                <>
+                  <p>
+                    {status && !category && !q
+                      ? `Tidak ada barang dengan status ${STATUS.find((s) => s.key === status)?.label.toLowerCase()}.`
+                      : 'Tidak ada barang yang cocok dengan filter ini.'}
+                  </p>
+                  <button className="btn" onClick={clearFilters}>
+                    Tampilkan semua barang
+                  </button>
+                </>
+              )}
             </div>
           ) : shownView === 'grid' ? (
             <div className="product-grid">

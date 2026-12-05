@@ -283,8 +283,11 @@ td .with-thumb { min-width: 220px; }
 .filter-toggle { display: none; }
 
 .catalog-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-.catalog-bar .result { font-size: 0.88rem; color: var(--muted); margin-right: auto; }
+.catalog-bar .result { font-size: 0.88rem; color: var(--muted); margin-right: auto; order: -1; }
 .catalog-bar .result strong { color: var(--text); }
+.filter-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 12px; border-radius: 999px; border: 1px solid var(--gold); background: var(--gold-50); color: var(--navy); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.filter-chip:hover { background: var(--gold-100); }
+.empty p { margin: 0 0 12px; }
 .view-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 11px; overflow: hidden; background: var(--surface); }
 .view-toggle button { border: 0; background: transparent; padding: 8px 10px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
 .view-toggle button.on { background: var(--gold-50); color: var(--navy); }
