@@ -13,6 +13,7 @@ import ExportButtons from '../components/ExportButtons.jsx';
 import ScanDialog from '../components/ScanDialog.jsx';
 import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
+import { shrinkImage } from '../image.js';
 
 function useIsPhone() {
   const query = '(max-width: 760px)';
@@ -423,29 +424,6 @@ export default function ProductsPage() {
 }
 
 /** Kecilkan foto di browser (maks 800px, JPEG) supaya upload cepat dan hemat database. */
-function shrinkImage(file, max = 800) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Foto gagal diproses')))), 'image/jpeg', 0.85);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(t('File ini bukan foto yang bisa dibaca')));
-    };
-    img.src = url;
-  });
-}
 
 function validateProduct(form) {
   const e = {};

@@ -36,6 +36,18 @@ public class StockMovement {
     @Column(length = 255)
     private String note;
 
+    /** true kalau transaksi ini sudah dikoreksi (ada baris KOREKSI yang menunjuk ke sini). */
+    @Column(nullable = false)
+    private boolean corrected;
+
+    /** Pada baris KOREKSI: id transaksi yang dikoreksi. */
+    @Column(name = "corrects_id")
+    private Long correctsId;
+
+    /** Ada bukti foto (disimpan di tabel movement_photos). */
+    @Column(name = "has_photo", nullable = false)
+    private boolean hasPhoto;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -60,4 +72,10 @@ public class StockMovement {
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public boolean isCorrected() { return corrected; }
+    public void setCorrected(boolean corrected) { this.corrected = corrected; }
+    public Long getCorrectsId() { return correctsId; }
+    public void setCorrectsId(Long correctsId) { this.correctsId = correctsId; }
+    public boolean isHasPhoto() { return hasPhoto; }
+    public void setHasPhoto(boolean hasPhoto) { this.hasPhoto = hasPhoto; }
 }

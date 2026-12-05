@@ -19,5 +19,7 @@ public enum MovementType {
     /** Barang rusak/hilang di display. */
     RUSAK_DISPLAY,
     /** Penyesuaian hasil hitung fisik (khusus admin). */
-    STOK_OPNAME
+    STOK_OPNAME,
+    /** Perbaikan transaksi yang salah catat, dibuat otomatis setelah disetujui admin. */
+    KOREKSI
 }

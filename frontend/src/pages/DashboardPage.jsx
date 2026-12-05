@@ -6,10 +6,17 @@ import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { t } from '../i18n.js';
+import { useAuth } from '../auth.jsx';
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const { isAdmin } = useAuth();
+  const [pendingFix, setPendingFix] = useState(0);
+
+  useEffect(() => {
+    if (isAdmin) api('/api/corrections/pending/count').then((r) => setPendingFix(r.count)).catch(() => {});
+  }, [isAdmin]);
 
   useEffect(() => {
     api('/api/dashboard').then(setData).catch((e) => setError(e.message));
@@ -28,6 +35,13 @@ export default function DashboardPage() {
       </div>
 
       {error && <div className="alert error">{error}</div>}
+      {pendingFix > 0 && (
+        <Link to="/riwayat" className="alert warn notice-link">
+          <Icon name="alert" size={18} />
+          <span>{t('Ada {n} permintaan koreksi dari staff yang menunggu izin kamu.', { n: pendingFix })}</span>
+          <strong>{t('Lihat')}</strong>
+        </Link>
+      )}
       {!data && !error && <div className="card muted">{t('Memuat data…')}</div>}
 
       {data && (

@@ -7,12 +7,15 @@ import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import ExportButtons from '../components/ExportButtons.jsx';
+import CorrectionDialog from '../components/CorrectionDialog.jsx';
+import PhotoDialog from '../components/PhotoDialog.jsx';
+import PendingCorrections from '../components/PendingCorrections.jsx';
 import { t } from '../i18n.js';
 
 const PAGE_SIZE = 25;
 
 export default function HistoryPage() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [params] = useSearchParams();
   const [filters, setFilters] = useState({
     productId: params.get('productId') || '',
@@ -26,6 +29,10 @@ export default function HistoryPage() {
   const [products, setProducts] = useState([]);
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [fixing, setFixing] = useState(null); // transaksi yang mau diubah
+  const [photo, setPhoto] = useState(null); // transaksi yang fotonya dilihat
+  const [pending, setPending] = useState([]);
 
   useEffect(() => {
     api('/api/products', { params: { includeInactive: true } }).then(setProducts).catch(() => {});
@@ -37,7 +44,44 @@ export default function HistoryPage() {
     api('/api/movements', { params: { ...filters, page, size: PAGE_SIZE } })
       .then(setData)
       .catch((e) => setError(e.message));
-  }, [filters, page]);
+  }, [filters, page, reload]);
+
+  // admin: permintaan koreksi yang menunggu izin
+  useEffect(() => {
+    if (isAdmin) api('/api/corrections/pending').then(setPending).catch(() => {});
+  }, [isAdmin, reload]);
+
+  const refresh = () => setReload((n) => n + 1);
+  const canEdit = (m) => m.type !== 'KOREKSI' && (isAdmin || m.userId === user.id);
+
+  function statusPill(m) {
+    if (m.corrected) return <span className="pill">{t('Sudah dikoreksi')}</span>;
+    if (m.correctionStatus === 'PENDING') return <span className="pill warn">{t('Menunggu izin admin')}</span>;
+    if (m.correctionStatus === 'REJECTED')
+      return (
+        <span className="pill danger" title={m.correctionNote || ''}>
+          {t('Koreksi ditolak')}
+        </span>
+      );
+    return null;
+  }
+
+  function rowActions(m) {
+    return (
+      <span className="row-actions">
+        {m.hasPhoto && (
+          <button type="button" className="icon-btn" onClick={() => setPhoto(m)} aria-label={t('Lihat bukti foto')} title={t('Lihat bukti foto')}>
+            <Icon name="image" size={17} />
+          </button>
+        )}
+        {canEdit(m) && (
+          <button type="button" className="icon-btn" onClick={() => setFixing(m)} aria-label={t('Ubah transaksi')} title={t('Ubah transaksi')}>
+            <Icon name="edit" size={17} />
+          </button>
+        )}
+      </span>
+    );
+  }
 
   const set = (k) => (e) => {
     setPage(0);
@@ -78,6 +122,8 @@ export default function HistoryPage() {
       </div>
 
       {error && <div className="alert error">{error}</div>}
+
+      {isAdmin && <PendingCorrections items={pending} onChanged={refresh} />}
 
       <div className="card filters">
         <label className="field">
@@ -159,7 +205,10 @@ export default function HistoryPage() {
                     <span className="m-qty">{fmtNumber(m.quantity)} pcs</span>
                   </div>
                   <div className="m-top">
-                    <MovementBadge type={m.type} />
+                    <span className="badges">
+                      <MovementBadge type={m.type} />
+                      {statusPill(m)}
+                    </span>
                     <small className="muted">{fmtDateTime(m.createdAt)}</small>
                   </div>
                   <small className="muted block">
@@ -167,6 +216,7 @@ export default function HistoryPage() {
                   </small>
                   {m.note && <small className="m-note">{m.note}</small>}
                 </div>
+                {(m.hasPhoto || canEdit(m)) && rowActions(m)}
               </li>
             ))}
         </ul>
@@ -182,19 +232,20 @@ export default function HistoryPage() {
                 <th className="num">{t('Display')}</th>
                 <th>{t('Staff')}</th>
                 <th>{t('Catatan')}</th>
+                <th aria-label={t('Aksi')} />
               </tr>
             </thead>
             <tbody>
               {!data && (
                 <tr>
-                  <td colSpan={8} className="muted center">
+                  <td colSpan={9} className="muted center">
                     {t('Memuat…')}
                   </td>
                 </tr>
               )}
               {data && data.items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="muted center">
+                  <td colSpan={9} className="muted center">
                     {t('Belum ada transaksi untuk filter ini.')}
                   </td>
                 </tr>
@@ -213,13 +264,17 @@ export default function HistoryPage() {
                       </div>
                     </td>
                     <td>
-                      <MovementBadge type={m.type} />
+                      <span className="badges">
+                        <MovementBadge type={m.type} />
+                        {statusPill(m)}
+                      </span>
                     </td>
                     <td className="num">{fmtNumber(m.quantity)}</td>
                     <td className="num">{fmtNumber(m.gudangAfter)}</td>
                     <td className="num">{fmtNumber(m.displayAfter)}</td>
                     <td>{m.userName}</td>
                     <td className="note">{m.note || <span className="muted">-</span>}</td>
+                    <td className="nowrap">{rowActions(m)}</td>
                   </tr>
                 ))}
             </tbody>
@@ -239,6 +294,19 @@ export default function HistoryPage() {
           </div>
         )}
       </div>
+
+      {fixing && (
+        <CorrectionDialog
+          movement={fixing}
+          isAdmin={isAdmin}
+          onClose={() => setFixing(null)}
+          onDone={() => {
+            setFixing(null);
+            refresh();
+          }}
+        />
+      )}
+      {photo && <PhotoDialog movementId={photo.id} title={t('Bukti foto: {name}', { name: photo.productName })} onClose={() => setPhoto(null)} />}
     </>
   );
 }

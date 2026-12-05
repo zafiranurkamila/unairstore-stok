@@ -3,12 +3,16 @@ package id.unairstore.stok.service;
 import id.unairstore.stok.dto.Dtos.MovementRequest;
 import id.unairstore.stok.dto.Dtos.MovementResponse;
 import id.unairstore.stok.dto.Dtos.PageResponse;
+import id.unairstore.stok.dto.Dtos.ResetRequest;
+import id.unairstore.stok.dto.Dtos.ResetResponse;
 import id.unairstore.stok.exception.ApiException;
 import id.unairstore.stok.model.AppUser;
+import id.unairstore.stok.model.MovementCorrection;
 import id.unairstore.stok.model.MovementType;
 import id.unairstore.stok.model.Product;
 import id.unairstore.stok.model.StockMovement;
 import id.unairstore.stok.repository.AppUserRepository;
+import id.unairstore.stok.repository.MovementCorrectionRepository;
 import id.unairstore.stok.repository.ProductRepository;
 import id.unairstore.stok.repository.StockMovementRepository;
 import id.unairstore.stok.security.CurrentUser;
@@ -24,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class StockService {
@@ -32,13 +38,16 @@ public class StockService {
     private final ProductRepository productRepository;
     private final StockMovementRepository movementRepository;
     private final AppUserRepository userRepository;
+    private final MovementCorrectionRepository correctionRepository;
     private final ZoneId zone;
 
     public StockService(ProductRepository productRepository, StockMovementRepository movementRepository,
-                        AppUserRepository userRepository, @Value("${app.timezone}") String timezone) {
+                        AppUserRepository userRepository, MovementCorrectionRepository correctionRepository,
+                        @Value("${app.timezone}") String timezone) {
         this.productRepository = productRepository;
         this.movementRepository = movementRepository;
         this.userRepository = userRepository;
+        this.correctionRepository = correctionRepository;
         this.zone = ZoneId.of(timezone);
     }
 
@@ -121,7 +130,46 @@ public class StockService {
 
         return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
                 gudang, display, m.getNote(), p.getId(), p.getSku(), p.getName(),
-                p.getImageUrl(), current.id(), current.fullName());
+                p.getImageUrl(), current.id(), current.fullName(), false, null, null, null, false);
+    }
+
+    /**
+     * Admin: jadikan stok semua barang 0 (gudang dan display).
+     * Tidak menghapus riwayat: setiap barang yang berubah dicatat sebagai STOK_OPNAME.
+     */
+    @Transactional
+    public ResetResponse resetAll(ResetRequest req, CurrentUser current) {
+        if (!current.isAdmin()) {
+            throw ApiException.forbidden("Kamu tidak punya akses untuk aksi ini");
+        }
+        if (!"RESET".equals(req.confirm() == null ? "" : req.confirm().trim().toUpperCase())) {
+            throw ApiException.badRequest("Ketik RESET untuk konfirmasi");
+        }
+        String reason = req.reason() == null || req.reason().isBlank() ? null : req.reason().trim();
+        String note = "Reset semua stok ke 0" + (reason == null ? "" : ": " + reason);
+        AppUser user = userRepository.getReferenceById(current.id());
+        int changed = 0;
+        long units = 0;
+        for (Product listed : productRepository.findAll()) {
+            if (listed.getStockGudang() == 0 && listed.getStockDisplay() == 0) continue;
+            Product p = productRepository.findByIdForUpdate(listed.getId()).orElseThrow();
+            int qty = p.getStockGudang() + p.getStockDisplay();
+            if (qty == 0) continue;
+            p.setStockGudang(0);
+            p.setStockDisplay(0);
+            StockMovement m = new StockMovement();
+            m.setProduct(p);
+            m.setUser(user);
+            m.setType(MovementType.STOK_OPNAME);
+            m.setQuantity(qty);
+            m.setGudangAfter(0);
+            m.setDisplayAfter(0);
+            m.setNote(note.length() > 255 ? note.substring(0, 255) : note);
+            movementRepository.save(m);
+            changed++;
+            units += qty;
+        }
+        return new ResetResponse(changed, units);
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +179,16 @@ public class StockService {
         Page<StockMovement> result = movementRepository.findAll(
                 filter(productId, type, userId, from, to),
                 PageRequest.of(Math.max(page, 0), safeSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
-        return new PageResponse<>(result.getContent().stream().map(MovementResponse::from).toList(),
+        // status koreksi terakhir tiap baris, diambil sekaligus dalam satu query
+        Map<Long, MovementCorrection> last = new HashMap<>();
+        List<Long> ids = result.getContent().stream().map(StockMovement::getId).toList();
+        if (!ids.isEmpty()) {
+            for (MovementCorrection c : correctionRepository.findByMovement_IdInOrderByCreatedAtDesc(ids)) {
+                last.putIfAbsent(c.getMovement().getId(), c);
+            }
+        }
+        return new PageResponse<>(result.getContent().stream()
+                .map(m -> MovementResponse.from(m, last.get(m.getId()))).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 

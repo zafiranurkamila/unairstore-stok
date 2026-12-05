@@ -40,17 +40,46 @@ create table if not exists stock_movements (
     user_id       bigint      not null references app_users(id),
     type          varchar(20) not null check (type in
                   ('MASUK','PINDAH_DISPLAY','KEMBALI_GUDANG','TERJUAL',
-                   'RUSAK_GUDANG','RUSAK_DISPLAY','STOK_OPNAME')),
+                   'RUSAK_GUDANG','RUSAK_DISPLAY','STOK_OPNAME','KOREKSI')),
     quantity      integer     not null check (quantity >= 0),
     gudang_after  integer     not null,
     display_after integer     not null,
     note          varchar(255),
+    corrected     boolean     not null default false,          -- transaksi ini sudah dikoreksi
+    corrects_id   bigint      references stock_movements(id),  -- diisi pada baris KOREKSI
+    has_photo     boolean     not null default false,          -- ada bukti foto (mis. foto nota barang masuk)
     created_at    timestamptz not null default now()
 );
 
 create index if not exists idx_movements_product on stock_movements(product_id);
 create index if not exists idx_movements_user    on stock_movements(user_id);
 create index if not exists idx_movements_created on stock_movements(created_at desc);
+
+-- Bukti foto transaksi (opsional), mis. foto nota saat barang masuk
+create table if not exists movement_photos (
+    movement_id  bigint primary key references stock_movements(id) on delete cascade,
+    content_type varchar(50) not null,
+    data         bytea       not null,
+    created_at   timestamptz not null default now()
+);
+alter table movement_photos enable row level security;
+
+-- Permintaan koreksi transaksi dari staff, menunggu izin admin
+create table if not exists movement_corrections (
+    id            bigserial primary key,
+    movement_id   bigint       not null references stock_movements(id),
+    requested_by  bigint       not null references app_users(id),
+    new_quantity  integer      not null check (new_quantity >= 0),  -- 0 = transaksi dibatalkan
+    reason        varchar(255) not null,
+    status        varchar(10)  not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
+    reviewed_by   bigint       references app_users(id),
+    review_note   varchar(255),
+    created_at    timestamptz  not null default now(),
+    reviewed_at   timestamptz
+);
+create unique index if not exists uq_correction_pending on movement_corrections(movement_id) where status = 'PENDING';
+create index if not exists idx_corrections_status on movement_corrections(status);
+alter table movement_corrections enable row level security;
 
 -- Tabel hanya diakses lewat backend Spring Boot (role postgres).
 -- RLS diaktifkan tanpa policy supaya API publik Supabase tidak bisa membaca/mengubah data.

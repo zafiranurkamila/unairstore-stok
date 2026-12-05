@@ -2,6 +2,7 @@ package id.unairstore.stok.dto;
 
 import id.unairstore.stok.model.AppUser;
 import id.unairstore.stok.model.MovementType;
+import id.unairstore.stok.model.MovementCorrection;
 import id.unairstore.stok.model.Product;
 import id.unairstore.stok.model.Role;
 import id.unairstore.stok.model.StockMovement;
@@ -102,17 +103,70 @@ public final class Dtos {
             @Size(max = 255, message = "Catatan maksimal 255 karakter") String note) {
     }
 
+    /**
+     * correctionStatus: status permintaan koreksi terakhir (PENDING / APPROVED / REJECTED) atau null.
+     * correctionNote: alasan admin kalau permintaan koreksinya ditolak.
+     */
     public record MovementResponse(Long id, OffsetDateTime createdAt, MovementType type, int quantity,
                                    int gudangAfter, int displayAfter, String note,
                                    Long productId, String productSku, String productName,
-                                   String productImageUrl, Long userId, String userName) {
+                                   String productImageUrl, Long userId, String userName,
+                                   boolean corrected, Long correctsId,
+                                   String correctionStatus, String correctionNote, boolean hasPhoto) {
         public static MovementResponse from(StockMovement m) {
+            return from(m, null);
+        }
+
+        public static MovementResponse from(StockMovement m, MovementCorrection last) {
             return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
                     m.getGudangAfter(), m.getDisplayAfter(), m.getNote(),
                     m.getProduct().getId(), m.getProduct().getSku(), m.getProduct().getName(),
                     m.getProduct().getImageUrl(),
-                    m.getUser().getId(), m.getUser().getFullName());
+                    m.getUser().getId(), m.getUser().getFullName(),
+                    m.isCorrected(), m.getCorrectsId(),
+                    last == null ? null : last.getStatus().name(),
+                    last == null ? null : last.getReviewNote(), m.isHasPhoto());
         }
+    }
+
+    public record NoteRequest(@Size(max = 255, message = "Catatan maksimal 255 karakter") String note) {
+    }
+
+    public record CorrectionRequest(
+            @NotNull(message = "Jumlah yang benar wajib diisi")
+            @Min(value = 0, message = "Jumlah tidak boleh minus") @Max(value = 100000, message = "Jumlah terlalu besar")
+            Integer newQuantity,
+            @NotBlank(message = "Alasan koreksi wajib diisi") @Size(max = 200, message = "Alasan maksimal 200 karakter")
+            String reason) {
+    }
+
+    public record ReviewRequest(@Size(max = 200, message = "Catatan maksimal 200 karakter") String note) {
+    }
+
+    public record CorrectionResponse(Long id, Long movementId, OffsetDateTime movementAt, MovementType type,
+                                     int oldQuantity, int newQuantity, String reason, String status,
+                                     Long productId, String productSku, String productName, String productImageUrl,
+                                     Long requestedById, String requestedByName,
+                                     String reviewedByName, String reviewNote,
+                                     OffsetDateTime createdAt, OffsetDateTime reviewedAt) {
+        public static CorrectionResponse from(MovementCorrection c) {
+            StockMovement m = c.getMovement();
+            return new CorrectionResponse(c.getId(), m.getId(), m.getCreatedAt(), m.getType(),
+                    m.getQuantity(), c.getNewQuantity(), c.getReason(), c.getStatus().name(),
+                    m.getProduct().getId(), m.getProduct().getSku(), m.getProduct().getName(),
+                    m.getProduct().getImageUrl(),
+                    c.getRequestedBy().getId(), c.getRequestedBy().getFullName(),
+                    c.getReviewedBy() == null ? null : c.getReviewedBy().getFullName(), c.getReviewNote(),
+                    c.getCreatedAt(), c.getReviewedAt());
+        }
+    }
+
+    public record ResetRequest(
+            @NotBlank(message = "Ketik RESET untuk konfirmasi") String confirm,
+            @Size(max = 200, message = "Alasan maksimal 200 karakter") String reason) {
+    }
+
+    public record ResetResponse(int products, long totalUnits) {
     }
 
     public record PageResponse<T>(List<T> items, int page, int size, long totalItems, int totalPages) {

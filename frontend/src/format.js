@@ -6,6 +6,8 @@ export const MOVEMENT_TYPES = {
   RUSAK_GUDANG: { label: 'Rusak di gudang', hint: 'Barang rusak atau hilang, stok gudang berkurang', tone: 'bad', admin: false },
   RUSAK_DISPLAY: { label: 'Rusak di display', hint: 'Barang rusak atau hilang, stok display berkurang', tone: 'bad', admin: false },
   STOK_OPNAME: { label: 'Stok opname', hint: 'Samakan dengan hasil hitung fisik', tone: 'adjust', admin: true },
+  // dibuat otomatis oleh sistem setelah koreksi disetujui, tidak bisa dipilih di form Catat Stok
+  KOREKSI: { label: 'Koreksi', hint: 'Perbaikan transaksi yang salah catat', tone: 'fix', admin: true, system: true },
 };
 
 /** Hitung stok setelah transaksi, untuk pratinjau di form. Mengembalikan null kalau stok tidak cukup. */

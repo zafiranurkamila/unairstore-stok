@@ -81,3 +81,16 @@ export function imgSrc(url) {
   if (url.startsWith('/api/')) return BASE + url;
   return url;
 }
+
+/** Ambil file (mis. bukti foto) yang butuh login, lalu kembalikan alamat sementara untuk tag img. */
+export async function apiBlobUrl(path) {
+  const token = getToken();
+  let res;
+  try {
+    res = await fetch(BASE + path, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+  } catch {
+    throw new Error(t('Koneksi bermasalah. Periksa internet kamu, lalu coba lagi.'));
+  }
+  if (!res.ok) throw new Error(t('Foto tidak bisa dimuat'));
+  return URL.createObjectURL(await res.blob());
+}

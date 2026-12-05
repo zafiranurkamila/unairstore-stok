@@ -11,6 +11,7 @@ import ScanDialog from '../components/ScanDialog.jsx';
 import SuccessDialog from '../components/SuccessDialog.jsx';
 import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
+import { shrinkImage } from '../image.js';
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
 export default function RecordPage() {
@@ -25,6 +26,8 @@ export default function RecordPage() {
   const [countGudang, setCountGudang] = useState('');
   const [countDisplay, setCountDisplay] = useState('');
   const [note, setNote] = useState('');
+  const [proof, setProof] = useState(null); // { blob, preview } bukti foto barang masuk (opsional)
+  const [proofError, setProofError] = useState('');
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -60,7 +63,7 @@ export default function RecordPage() {
     return [...list].sort((a, b) => (b.totalStock > 0) - (a.totalStock > 0) || a.name.localeCompare(b.name));
   }, [products, filter, productId]);
 
-  const types = Object.entries(MOVEMENT_TYPES).filter(([, t]) => !t.admin || isAdmin);
+  const types = Object.entries(MOVEMENT_TYPES).filter(([, mt]) => !mt.system && (!mt.admin || isAdmin));
   const isOpname = type === 'STOK_OPNAME';
   const preview = product ? previewStock(type, product.stockGudang, product.stockDisplay, qty, countGudang, countDisplay) : null;
 
@@ -117,6 +120,30 @@ export default function RecordPage() {
     else if (visibleProducts.length === 1) pickProduct(visibleProducts[0].id);
   }
 
+  async function pickProof(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setProofError('');
+    if (!file.type.startsWith('image/')) {
+      setProofError(t('Pilih file foto (JPG atau PNG)'));
+      return;
+    }
+    try {
+      const blob = await shrinkImage(file, 1280);
+      if (proof) URL.revokeObjectURL(proof.preview);
+      setProof({ blob, preview: URL.createObjectURL(blob) });
+    } catch (err) {
+      setProofError(err.message);
+    }
+  }
+
+  function clearProof() {
+    if (proof) URL.revokeObjectURL(proof.preview);
+    setProof(null);
+    setProofError('');
+  }
+
   function changeType(key) {
     setType(key);
     setErrors({});
@@ -141,7 +168,17 @@ export default function RecordPage() {
           ? { countGudang: Number(countGudang), countDisplay: Number(countDisplay) }
           : { quantity: Number(qty) }),
       };
-      const saved = await api('/api/movements', { method: 'POST', body });
+      let saved = await api('/api/movements', { method: 'POST', body });
+      if (proof && type === 'MASUK') {
+        const fd = new FormData();
+        fd.append('file', proof.blob, `bukti-${saved.id}.jpg`);
+        try {
+          saved = await api(`/api/movements/${saved.id}/photo`, { method: 'POST', body: fd });
+        } catch (err) {
+          toast.error(`${t('Transaksi tersimpan, tapi bukti foto gagal diupload:')} ${err.message}`);
+        }
+      }
+      clearProof();
       setLastSaved(saved);
       // kosongkan form supaya siap untuk catatan berikutnya
       setProductId('');
@@ -310,6 +347,27 @@ export default function RecordPage() {
           />
           <FieldError msg={errors.note} />
         </label>
+
+        {type === 'MASUK' && (
+          <div className="field">
+            <span className="label">
+              {t('Bukti foto')} <span className="muted">{t('(opsional)')}</span>
+            </span>
+            <div className="proof-field">
+              {proof && <img className="proof-thumb" src={proof.preview} alt={t('Bukti foto')} />}
+              <label className="btn small">
+                <Icon name="image" size={16} /> {proof ? t('Ganti foto') : t('Foto nota / barang')}
+                <input className="file-input" type="file" accept="image/*" onChange={pickProof} />
+              </label>
+              {proof && (
+                <button type="button" className="btn small ghost" onClick={clearProof}>
+                  {t('Hapus')}
+                </button>
+              )}
+            </div>
+            {proofError ? <FieldError msg={proofError} /> : <small className="hint">{t('Misalnya foto nota atau kiriman barang dari vendor.')}</small>}
+          </div>
+        )}
 
         {product && (
           <div className={`preview ${preview ? '' : 'invalid'}`}>
