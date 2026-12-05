@@ -6,12 +6,14 @@ import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import { useToast } from '../toast.jsx';
+import SuccessDialog from '../components/SuccessDialog.jsx';
 
 export default function StaffPage() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | user
+  const [created, setCreated] = useState(null); // akun yang baru dibuat
 
   const load = useCallback(() => {
     api('/api/users').then(setUsers).catch((e) => setError(e.message));
@@ -73,11 +75,31 @@ export default function StaffPage() {
           user={editing === 'new' ? null : editing}
           isSelf={editing !== 'new' && editing.id === me.id}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(info) => {
             setEditing(null);
+            if (info) setCreated(info);
             load();
           }}
         />
+      )}
+
+      {created && (
+        <SuccessDialog title="Akun staff berhasil dibuat" onClose={() => setCreated(null)}>
+          <p>
+            Akun untuk <strong>{created.fullName}</strong> sudah bisa dipakai.
+          </p>
+          <dl className="success-detail">
+            <div>
+              <dt>Username</dt>
+              <dd>{created.username}</dd>
+            </div>
+            <div>
+              <dt>Peran</dt>
+              <dd>{created.role === 'ADMIN' ? 'Admin' : 'Staff'}</dd>
+            </div>
+          </dl>
+          <p className="muted small">Berikan username dan password awal ke staff, lalu minta mereka mengganti password di menu Akun.</p>
+        </SuccessDialog>
       )}
     </>
   );
@@ -136,8 +158,12 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
           body: { username: form.username.trim(), fullName: form.fullName, role: form.role, password: form.password },
         });
       }
-      toast.success(user ? `Akun ${form.fullName.trim()} diperbarui` : `Akun ${form.fullName.trim()} berhasil dibuat`);
-      onSaved();
+      if (user) {
+        toast.success(`Akun ${form.fullName.trim()} diperbarui`);
+        onSaved();
+      } else {
+        onSaved({ fullName: form.fullName.trim(), username: form.username.trim(), role: form.role });
+      }
     } catch (err) {
       setError(err.message);
       setSaving(false);
