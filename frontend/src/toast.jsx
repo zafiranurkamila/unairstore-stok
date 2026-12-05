@@ -1,3 +1,4 @@
+import Icon from './components/Icon.jsx';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
@@ -33,12 +34,12 @@ export function ToastProvider({ children }) {
       <div className="toast-area" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.type}`} role={t.type === 'error' ? 'alert' : 'status'}>
-            <span className="toast-icon" aria-hidden="true">
-              {t.type === 'success' ? '✓' : t.type === 'error' ? '!' : 'i'}
+            <span className="toast-icon">
+              <Icon name={t.type === 'success' ? 'check' : t.type === 'error' ? 'alert' : 'info'} size={18} />
             </span>
             <span className="toast-msg">{t.message}</span>
             <button className="toast-close" onClick={() => dismiss(t.id)} aria-label="Tutup notifikasi">
-              ×
+              <Icon name="x" size={16} />
             </button>
           </div>
         ))}
