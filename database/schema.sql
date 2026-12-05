@@ -26,9 +26,12 @@ create table if not exists products (
     stock_display integer       not null default 0 check (stock_display >= 0),
     active        boolean       not null default true,
     image_url     varchar(500),
+    barcode       varchar(64),   -- barcode pabrik (opsional), untuk fitur scan
     created_at    timestamptz   not null default now(),
     updated_at    timestamptz   not null default now()
 );
+
+create unique index if not exists products_barcode_key on products (barcode) where barcode is not null;
 
 -- Riwayat setiap perubahan stok (pengganti catatan kertas)
 create table if not exists stock_movements (

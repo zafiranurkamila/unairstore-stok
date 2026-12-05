@@ -5,6 +5,7 @@ import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import ProductsPage from './pages/ProductsPage.jsx';
+import LabelPage from './pages/LabelPage.jsx';
 import RecordPage from './pages/RecordPage.jsx';
 import HistoryPage from './pages/HistoryPage.jsx';
 import StaffPage from './pages/StaffPage.jsx';
@@ -33,6 +34,7 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="barang" element={<ProductsPage />} />
         <Route path="catat" element={<RecordPage />} />
+        <Route path="label" element={<LabelPage />} />
         <Route path="riwayat" element={<HistoryPage />} />
         <Route path="akun" element={<AccountPage />} />
         <Route path="pengaturan" element={<AccountPage />} />

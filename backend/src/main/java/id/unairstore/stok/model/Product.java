@@ -41,6 +41,10 @@ public class Product {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    /** Barcode pabrik (EAN/UPC) kalau barangnya sudah punya. Boleh kosong. */
+    @Column(unique = true, length = 64)
+    private String barcode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -85,6 +89,8 @@ public class Product {
     public void setActive(boolean active) { this.active = active; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getBarcode() { return barcode; }
+    public void setBarcode(String barcode) { this.barcode = barcode; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
 }

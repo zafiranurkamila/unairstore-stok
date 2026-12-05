@@ -16,6 +16,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
 
+    Optional<Product> findFirstByBarcode(String barcode);
+
     List<Product> findAllByOrderByActiveDescNameAsc();
 
     List<Product> findByActiveTrueOrderByNameAsc();

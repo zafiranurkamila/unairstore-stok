@@ -7,6 +7,8 @@ import { MOVEMENT_TYPES, fmtNumber, previewStock } from '../format.js';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import Icon from '../components/Icon.jsx';
+import ScanDialog from '../components/ScanDialog.jsx';
+import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
@@ -26,6 +28,7 @@ export default function RecordPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
+  const [scanning, setScanning] = useState(false);
 
   const loadProducts = useCallback(
     () => api('/api/products').then(setProducts).catch((e) => setError(e.message)),
@@ -87,6 +90,27 @@ export default function RecordPage() {
     setProductId(id === '' ? '' : String(id));
     clearError(setErrors, 'product');
     clearError(setErrors, 'qty');
+  }
+
+  // hasil scan kamera, ketik manual, atau alat scanner (tekan Enter di kolom cari)
+  function handleCode(code) {
+    const found = findByCode(products, code);
+    if (!found) {
+      toast.error(t('Kode {code} belum terdaftar di barang mana pun', { code: String(code).trim() }));
+      return false;
+    }
+    setScanning(false);
+    setFilter('');
+    pickProduct(found.id);
+    toast.success(t('Barang ditemukan: {name}', { name: found.name }));
+    return true;
+  }
+
+  function onSearchKey(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (findByCode(products, filter)) handleCode(filter);
+    else if (visibleProducts.length === 1) pickProduct(visibleProducts[0].id);
   }
 
   function changeType(key) {
@@ -178,16 +202,23 @@ export default function RecordPage() {
             </div>
           ) : (
             <>
-              <label className="search">
-                <Icon name="search" size={18} />
-                <input
-                  placeholder={t('Ketik nama atau kode barang…')}
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                  aria-label={t('Cari barang')}
-                  aria-invalid={Boolean(errors.product)}
-                />
-              </label>
+              <div className="search-row">
+                <label className="search">
+                  <Icon name="search" size={18} />
+                  <input
+                    placeholder={t('Ketik nama atau kode barang…')}
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    onKeyDown={onSearchKey}
+                    aria-label={t('Cari barang')}
+                    aria-invalid={Boolean(errors.product)}
+                  />
+                </label>
+                <button type="button" className="btn primary" onClick={() => setScanning(true)}>
+                  <Icon name="scan" size={18} />
+                  {t('Scan')}
+                </button>
+              </div>
               <div className="picker-list" role="listbox" aria-label={t('Daftar barang')}>
                 {visibleProducts.length === 0 && <p className="muted small">{t('Barang tidak ditemukan.')}</p>}
                 {visibleProducts.map((p) => (
@@ -292,6 +323,7 @@ export default function RecordPage() {
           {t('Simpan transaksi')}
         </SubmitButton>
       </form>
+      {scanning && <ScanDialog onResult={handleCode} onClose={() => setScanning(false)} />}
     </>
   );
 }

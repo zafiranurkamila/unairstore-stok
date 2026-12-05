@@ -71,16 +71,20 @@ public final class Dtos {
             @NotNull(message = "Harga wajib diisi") @DecimalMin(value = "0", message = "Harga tidak boleh minus")
             BigDecimal price,
             @NotNull(message = "Batas stok minimum wajib diisi") @Min(value = 0, message = "Stok minimum tidak boleh minus")
-            Integer minStock) {
+            Integer minStock,
+            @Size(max = 64, message = "Barcode maksimal 64 karakter")
+            @Pattern(regexp = "^[!-~]*$", message = "Barcode tidak boleh berisi spasi atau huruf khusus")
+            String barcode) {
     }
 
     public record ProductResponse(Long id, String sku, String name, String category, BigDecimal price,
                                   int minStock, int stockGudang, int stockDisplay, int totalStock,
-                                  boolean lowStock, boolean active, String imageUrl, OffsetDateTime updatedAt) {
+                                  boolean lowStock, boolean active, String imageUrl, String barcode,
+                                  OffsetDateTime updatedAt) {
         public static ProductResponse from(Product p) {
             return new ProductResponse(p.getId(), p.getSku(), p.getName(), p.getCategory(), p.getPrice(),
                     p.getMinStock(), p.getStockGudang(), p.getStockDisplay(), p.getTotalStock(),
-                    p.isLowStock(), p.isActive(), p.getImageUrl(), p.getUpdatedAt());
+                    p.isLowStock(), p.isActive(), p.getImageUrl(), p.getBarcode(), p.getUpdatedAt());
         }
     }
 

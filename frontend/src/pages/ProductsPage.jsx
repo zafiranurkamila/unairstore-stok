@@ -10,6 +10,8 @@ import { FieldError, SubmitButton, hasErrors } from '../components/FormBits.jsx'
 import { useToast } from '../toast.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ExportButtons from '../components/ExportButtons.jsx';
+import ScanDialog from '../components/ScanDialog.jsx';
+import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
 
 function useIsPhone() {
@@ -24,7 +26,7 @@ function useIsPhone() {
   return match;
 }
 
-const EMPTY = { sku: '', name: '', category: '', price: '', minStock: 5 };
+const EMPTY = { sku: '', name: '', category: '', price: '', minStock: 5, barcode: '' };
 
 const STATUS = [
   { key: '', label: 'Semua status' },
@@ -73,6 +75,7 @@ export default function ProductsPage() {
   const shownView = isPhone ? 'grid' : view;
   const [editing, setEditing] = useState(null); // null | 'new' | product
   const [confirming, setConfirming] = useState(null); // barang yang mau diaktif/nonaktifkan
+  const [scanning, setScanning] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -107,7 +110,7 @@ export default function ProductsPage() {
 
   const q = query.trim().toLowerCase();
   const filtered = products.filter((p) => {
-    if (q && !p.name.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q)) return false;
+    if (q && !p.name.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q) && !(p.barcode || '').toLowerCase().includes(q)) return false;
     if (category && p.category !== category) return false;
     if (status && statusOf(p) !== status) return false;
     return true;
@@ -131,6 +134,20 @@ export default function ProductsPage() {
     setQuery('');
   }
 
+  // scan di halaman Barang: langsung tampilkan barang yang cocok
+  function handleScan(code) {
+    const found = findByCode(products, code);
+    if (!found) {
+      toast.error(t('Kode {code} belum terdaftar di barang mana pun', { code: String(code).trim() }));
+      return;
+    }
+    setScanning(false);
+    setCategory('');
+    setStatus('');
+    setQuery(found.sku);
+    toast.success(t('Barang ditemukan: {name}', { name: found.name }));
+  }
+
   async function runExport(format) {
     const parts = [];
     if (category) parts.push(`${t('kategori')} ${category}`);
@@ -148,6 +165,12 @@ export default function ProductsPage() {
           <p className="muted">{t('Stok terkini di gudang dan display.')}</p>
         </div>
         <div className="head-actions">
+          <button className="btn" onClick={() => setScanning(true)}>
+            <Icon name="scan" size={18} /> {t('Scan')}
+          </button>
+          <Link className="btn" to="/label">
+            <Icon name="qr" size={18} /> {t('Label QR')}
+          </Link>
           <ExportButtons run={runExport} disabled={loading || filtered.length === 0} />
           {isAdmin && (
             <button className="btn primary" onClick={() => setEditing('new')}>
@@ -194,7 +217,12 @@ export default function ProductsPage() {
           <div className="catalog-bar">
             <label className="search">
               <Icon name="search" size={18} />
-              <input placeholder={t('Cari nama atau kode barang')} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input
+                placeholder={t('Cari nama atau kode barang')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && findByCode(products, query) && handleScan(query)}
+              />
             </label>
             <button className="btn filter-toggle" onClick={() => setFilterOpen((o) => !o)}>
               <Icon name="filter" size={16} /> {t('Filter')}{activeFilters > 0 && ` (${activeFilters})`}
@@ -387,6 +415,7 @@ export default function ProductsPage() {
           }}
         />
       )}
+      {scanning && <ScanDialog onResult={handleScan} onClose={() => setScanning(false)} />}
     </>
   );
 }
@@ -426,6 +455,7 @@ function validateProduct(form) {
   else if (form.name.trim().length < 3) e.name = t('Nama barang minimal 3 karakter');
   if (form.price === '' || form.price === null) e.price = t('Harga wajib diisi');
   else if (Number(form.price) < 0) e.price = t('Harga tidak boleh minus');
+  if (form.barcode && !/^[!-~]{1,64}$/.test(form.barcode.trim())) e.barcode = t('Barcode tidak boleh berisi spasi atau huruf khusus');
   if (form.minStock === '' || form.minStock === null) e.minStock = t('Batas stok wajib diisi');
   else if (Number(form.minStock) < 0 || !Number.isInteger(Number(form.minStock)))
     e.minStock = t('Harus bilangan bulat 0 atau lebih');
@@ -459,12 +489,13 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
   const currentPhoto = photo ? photo.preview : imgSrc(product?.imageUrl);
   const [form, setForm] = useState(
     product
-      ? { sku: product.sku, name: product.name, category: product.category, price: product.price, minStock: product.minStock }
+      ? { sku: product.sku, name: product.name, category: product.category, price: product.price, minStock: product.minStock, barcode: product.barcode || '' }
       : EMPTY
   );
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [scanBarcode, setScanBarcode] = useState(false);
   // validasi langsung saat mengetik
   const set = (k) => (e) => {
     const next = { ...form, [k]: e.target.value };
@@ -481,7 +512,7 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
     if (hasErrors(v)) return;
 
     setSaving(true);
-    const body = { ...form, price: Number(form.price) || 0, minStock: Number(form.minStock) || 0 };
+    const body = { ...form, price: Number(form.price) || 0, minStock: Number(form.minStock) || 0, barcode: form.barcode.trim() || null };
     try {
       const saved = product
         ? await api(`/api/products/${product.id}`, { method: 'PUT', body })
@@ -561,6 +592,29 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
             <FieldError msg={errors.minStock} />
           </label>
         </div>
+        <div className={cls('barcode')}>
+          <label htmlFor="barcode-input">
+            {t('Barcode pabrik')} <span className="muted">{t('(opsional)')}</span>
+          </label>
+          <div className="search-row">
+            <input
+              id="barcode-input"
+              value={form.barcode}
+              onChange={set('barcode')}
+              placeholder={t('mis. 8991234567890')}
+              maxLength={64}
+              inputMode="numeric"
+            />
+            <button type="button" className="btn" onClick={() => setScanBarcode(true)}>
+              <Icon name="scan" size={18} /> {t('Scan')}
+            </button>
+          </div>
+          {errors.barcode ? (
+            <FieldError msg={errors.barcode} />
+          ) : (
+            <small className="hint">{t('Isi kalau barangnya sudah punya barcode dari pabrik. Kalau tidak, barang tetap bisa di-scan lewat label QR.')}</small>
+          )}
+        </div>
         {!product && (
           <p className="muted small">
             {t('Barang baru dimulai dengan stok 0. Setelah disimpan, catat stok awal lewat menu')} <strong>{t('Catat Stok')}</strong>, {t('pilih')} <strong>{t('Barang masuk')}</strong>.
@@ -578,6 +632,18 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
           <SubmitButton loading={saving}>{t('Simpan')}</SubmitButton>
         </div>
       </form>
+      {scanBarcode && (
+        <ScanDialog
+          title={t('Scan barcode pabrik')}
+          onResult={(code) => {
+            setScanBarcode(false);
+            const next = { ...form, barcode: code.trim() };
+            setForm(next);
+            setErrors((x) => ({ ...x, barcode: validateProduct(next).barcode }));
+          }}
+          onClose={() => setScanBarcode(false)}
+        />
+      )}
     </Modal>
   );
 }

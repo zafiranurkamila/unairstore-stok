@@ -45,6 +45,7 @@ public class ProductService {
             throw ApiException.conflict("Kode barang " + sku + " sudah dipakai");
         }
         Product p = new Product();
+        checkBarcode(req.barcode(), null);
         apply(p, req, sku);
         return ProductResponse.from(productRepository.save(p));
     }
@@ -56,8 +57,19 @@ public class ProductService {
         if (productRepository.existsBySkuIgnoreCaseAndIdNot(sku, id)) {
             throw ApiException.conflict("Kode barang " + sku + " sudah dipakai");
         }
+        checkBarcode(req.barcode(), id);
         apply(p, req, sku);
         return ProductResponse.from(p);
+    }
+
+    private void checkBarcode(String raw, Long selfId) {
+        String b = normalizeBarcode(raw);
+        if (b == null) return;
+        productRepository.findFirstByBarcode(b)
+                .filter(other -> !other.getId().equals(selfId))
+                .ifPresent(other -> {
+                    throw ApiException.conflict("Barcode " + b + " sudah dipakai " + other.getName());
+                });
     }
 
     @Transactional
@@ -78,6 +90,12 @@ public class ProductService {
         p.setCategory(req.category().trim());
         p.setPrice(req.price());
         p.setMinStock(req.minStock());
+        p.setBarcode(normalizeBarcode(req.barcode()));
+    }
+
+    private static String normalizeBarcode(String barcode) {
+        if (barcode == null || barcode.isBlank()) return null;
+        return barcode.trim();
     }
 
     private static String normalizeSku(String sku) {
