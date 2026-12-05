@@ -4,15 +4,106 @@ import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import Avatar from '../components/Avatar.jsx';
+import Icon from '../components/Icon.jsx';
+import { getLang, setLang, t } from '../i18n.js';
 
+/** Halaman Pengaturan: profil, bahasa, ganti password, dan keluar. */
 export default function AccountPage() {
   const { user, logout } = useAuth();
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const lang = getLang();
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{t('Pengaturan')}</h1>
+          <p className="muted">{t('Atur akun dan tampilan aplikasi.')}</p>
+        </div>
+      </div>
+
+      <div className="settings">
+        <section className="card profile-card">
+          <Avatar role={user.role} size={56} />
+          <div>
+            <strong>{user.fullName}</strong>
+            <small className="muted block">
+              {user.username}, {user.role === 'ADMIN' ? t('Admin') : t('Staff')}
+            </small>
+          </div>
+        </section>
+
+        <section className="card flush settings-list">
+          <div className="settings-row">
+            <span className="settings-icon">
+              <Icon name="globe" size={18} />
+            </span>
+            <div className="settings-text">
+              <strong>{t('Bahasa')}</strong>
+              <small>{t('Bahasa yang dipakai di seluruh aplikasi')}</small>
+            </div>
+            <div className="segmented" role="radiogroup" aria-label={t('Bahasa')}>
+              <button type="button" role="radio" aria-checked={lang === 'id'} className={lang === 'id' ? 'on' : ''} onClick={() => setLang('id')}>
+                Indonesia
+              </button>
+              <button type="button" role="radio" aria-checked={lang === 'en'} className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>
+                English
+              </button>
+            </div>
+          </div>
+
+          <button type="button" className="settings-row clickable" onClick={() => setShowPassword((s) => !s)} aria-expanded={showPassword}>
+            <span className="settings-icon">
+              <Icon name="lock" size={18} />
+            </span>
+            <div className="settings-text">
+              <strong>{t('Ganti password')}</strong>
+              <small>{t('Perbarui password untuk masuk ke aplikasi')}</small>
+            </div>
+            <span className={`chevron ${showPassword ? 'open' : ''}`}>
+              <Icon name="chevron-right" size={18} />
+            </span>
+          </button>
+          {showPassword && (
+            <div className="settings-panel">
+              <ChangePasswordForm onDone={() => setShowPassword(false)} />
+            </div>
+          )}
+
+          <button type="button" className="settings-row clickable danger" onClick={() => setConfirmLogout(true)}>
+            <span className="settings-icon">
+              <Icon name="logout" size={18} />
+            </span>
+            <div className="settings-text">
+              <strong>{t('Keluar')}</strong>
+              <small>{t('Keluar dari akun di perangkat ini')}</small>
+            </div>
+          </button>
+        </section>
+      </div>
+
+      {confirmLogout && (
+        <ConfirmDialog
+          title={t('Keluar dari akun?')}
+          message={t('Kamu akan keluar dari akun {name}. Data yang sudah disimpan tetap aman.', { name: user.fullName })}
+          confirmText={t('Ya, keluar')}
+          danger
+          onConfirm={logout}
+          onClose={() => setConfirmLogout(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function ChangePasswordForm({ onDone }) {
   const toast = useToast();
   const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // validasi langsung saat mengetik: kolom yang sudah disentuh dicek ulang
   const set = (k) => (e) => {
@@ -31,12 +122,12 @@ export default function AccountPage() {
 
   function validate(f = form) {
     const v = {};
-    if (!f.oldPassword) v.oldPassword = 'Password lama wajib diisi';
-    if (!f.newPassword) v.newPassword = 'Password baru wajib diisi';
-    else if (f.newPassword.length < 6) v.newPassword = 'Password baru minimal 6 karakter';
-    else if (f.newPassword === f.oldPassword) v.newPassword = 'Password baru harus berbeda dari password lama';
-    if (!f.confirm) v.confirm = 'Ulangi password baru';
-    else if (f.confirm !== f.newPassword) v.confirm = 'Konfirmasi password tidak sama';
+    if (!f.oldPassword) v.oldPassword = t('Password lama wajib diisi');
+    if (!f.newPassword) v.newPassword = t('Password baru wajib diisi');
+    else if (f.newPassword.length < 6) v.newPassword = t('Password baru minimal 6 karakter');
+    else if (f.newPassword === f.oldPassword) v.newPassword = t('Password baru harus berbeda dari password lama');
+    if (!f.confirm) v.confirm = t('Ulangi password baru');
+    else if (f.confirm !== f.newPassword) v.confirm = t('Konfirmasi password tidak sama');
     return v;
   }
 
@@ -52,10 +143,11 @@ export default function AccountPage() {
         method: 'POST',
         body: { oldPassword: form.oldPassword, newPassword: form.newPassword },
       });
-      toast.success('Password berhasil diganti');
+      toast.success(t('Password berhasil diganti'));
       setForm({ oldPassword: '', newPassword: '', confirm: '' });
+      onDone();
     } catch (err) {
-      if (err.message === 'Password lama salah') setErrors({ oldPassword: err.message });
+      if (err.raw === 'Password lama salah') setErrors({ oldPassword: err.message });
       else setError(err.message);
     } finally {
       setSaving(false);
@@ -63,55 +155,26 @@ export default function AccountPage() {
   }
 
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>Akun saya</h1>
-          <p className="muted">
-            {user.fullName}, username <strong>{user.username}</strong>, peran {user.role === 'ADMIN' ? 'Admin' : 'Staff'}
-          </p>
-        </div>
-        <button className="btn ghost" onClick={() => setConfirmLogout(true)}>
-          Keluar
-        </button>
+    <form className="form" onSubmit={submit} noValidate>
+      {error && <div className="alert error">{error}</div>}
+      <label className={cls('oldPassword')}>
+        <span>{t('Password lama')}</span>
+        <PasswordInput value={form.oldPassword} onChange={set('oldPassword')} invalid={Boolean(errors.oldPassword)} />
+        <FieldError msg={errors.oldPassword} />
+      </label>
+      <label className={cls('newPassword')}>
+        <span>{t('Password baru')}</span>
+        <PasswordInput value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" invalid={Boolean(errors.newPassword)} />
+        {errors.newPassword ? <FieldError msg={errors.newPassword} /> : <small className="hint">{t('Minimal 6 karakter')}</small>}
+      </label>
+      <label className={cls('confirm')}>
+        <span>{t('Ulangi password baru')}</span>
+        <PasswordInput value={form.confirm} onChange={set('confirm')} autoComplete="new-password" invalid={Boolean(errors.confirm)} />
+        <FieldError msg={errors.confirm} />
+      </label>
+      <div className="form-actions">
+        <SubmitButton loading={saving}>{t('Simpan password')}</SubmitButton>
       </div>
-
-      {confirmLogout && (
-        <ConfirmDialog
-          title="Keluar dari akun?"
-          message={`Kamu akan keluar dari akun ${user.fullName}. Data yang sudah disimpan tetap aman.`}
-          confirmText="Ya, keluar"
-          danger
-          onConfirm={logout}
-          onClose={() => setConfirmLogout(false)}
-        />
-      )}
-
-      <form className="card form narrow" onSubmit={submit} noValidate>
-        <h2>Ganti password</h2>
-        {error && <div className="alert error">{error}</div>}
-        <label className={cls('oldPassword')}>
-          <span>Password lama</span>
-          <PasswordInput value={form.oldPassword} onChange={set('oldPassword')} invalid={Boolean(errors.oldPassword)} />
-          <FieldError msg={errors.oldPassword} />
-        </label>
-        <label className={cls('newPassword')}>
-          <span>Password baru</span>
-          <PasswordInput
-            value={form.newPassword}
-            onChange={set('newPassword')}
-            autoComplete="new-password"
-            invalid={Boolean(errors.newPassword)}
-          />
-          {errors.newPassword ? <FieldError msg={errors.newPassword} /> : <small className="hint">Minimal 6 karakter</small>}
-        </label>
-        <label className={cls('confirm')}>
-          <span>Ulangi password baru</span>
-          <PasswordInput value={form.confirm} onChange={set('confirm')} autoComplete="new-password" invalid={Boolean(errors.confirm)} />
-          <FieldError msg={errors.confirm} />
-        </label>
-        <SubmitButton loading={saving}>Simpan password</SubmitButton>
-      </form>
-    </>
+    </form>
   );
 }

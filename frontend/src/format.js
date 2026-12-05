@@ -30,15 +30,15 @@ export function previewStock(type, gudang, display, qty, countGudang, countDispl
   }
 }
 
+import { dateLocale } from './i18n.js';
+
 const numberFmt = new Intl.NumberFormat('id-ID');
 const rupiahFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-const dateTimeFmt = new Intl.DateTimeFormat('id-ID', {
-  day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta',
-});
+const dateTimeOpts = { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' };
 
 export const fmtNumber = (n) => numberFmt.format(Number(n) || 0);
 export const fmtRupiah = (n) => rupiahFmt.format(Number(n) || 0);
-export const fmtDateTime = (s) => (s ? dateTimeFmt.format(new Date(s)) : '-');
+export const fmtDateTime = (s) => (s ? new Intl.DateTimeFormat(dateLocale(), dateTimeOpts).format(new Date(s)) : '-');
 
 /** Tanggal hari ini (WIB) dalam format YYYY-MM-DD. */
 export function todayWib(offsetDays = 0) {

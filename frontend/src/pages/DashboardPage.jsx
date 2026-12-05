@@ -5,6 +5,7 @@ import { fmtDateTime, fmtNumber, fmtRupiah } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
+import { t } from '../i18n.js';
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
@@ -18,16 +19,16 @@ export default function DashboardPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Dashboard</h1>
-          <p className="muted">Ringkasan stok Unair Store hari ini.</p>
+          <h1>{t('Dashboard')}</h1>
+          <p className="muted">{t('Ringkasan stok Unair Store hari ini.')}</p>
         </div>
         <Link to="/catat" className="btn primary">
-          <Icon name="plus" size={18} /> Catat stok
+          <Icon name="plus" size={18} /> {t('Catat stok')}
         </Link>
       </div>
 
       {error && <div className="alert error">{error}</div>}
-      {!data && !error && <div className="card muted">Memuat data…</div>}
+      {!data && !error && <div className="card muted">{t('Memuat data…')}</div>}
 
       {data && (
         <>
@@ -53,14 +54,14 @@ export default function DashboardPage() {
             <section className="card">
               <div className="card-head">
                 <h2>
-                  <Icon name="alert" size={18} /> Stok menipis
+                  <Icon name="alert" size={18} /> {t('Stok menipis')}
                 </h2>
                 <Link to="/barang" className="link">
-                  Lihat semua barang
+                  {t('Lihat semua barang')}
                 </Link>
               </div>
               {data.lowStock.length === 0 ? (
-                <p className="muted">Semua stok aman.</p>
+                <p className="muted">{t('Semua stok aman.')}</p>
               ) : (
                 <ul className="rows">
                   {data.lowStock.map((p) => (
@@ -70,14 +71,14 @@ export default function DashboardPage() {
                         <div>
                         <strong>{p.name}</strong>
                         <small className="muted">
-                          {p.sku}, minimum {p.minStock}
+                          {p.sku}, {t('minimum')} {p.minStock}
                         </small>
                         </div>
                       </div>
                       <div className="right">
-                        <span className={`pill ${p.totalStock === 0 ? 'danger' : 'warn'}`}>{p.totalStock} tersisa</span>
+                        <span className={`pill ${p.totalStock === 0 ? 'danger' : 'warn'}`}>{t('{n} tersisa', { n: p.totalStock })}</span>
                         <small className="muted">
-                          Gudang {p.stockGudang}, display {p.stockDisplay}
+                          {t('Gudang {g}, display {d}', { g: p.stockGudang, d: p.stockDisplay })}
                         </small>
                       </div>
                     </li>
@@ -89,14 +90,14 @@ export default function DashboardPage() {
             <section className="card">
               <div className="card-head">
                 <h2>
-                  <Icon name="list" size={18} /> Aktivitas terakhir
+                  <Icon name="list" size={18} /> {t('Aktivitas terakhir')}
                 </h2>
                 <Link to="/riwayat" className="link">
-                  Riwayat lengkap
+                  {t('Riwayat lengkap')}
                 </Link>
               </div>
               {data.recentMovements.length === 0 ? (
-                <p className="muted">Belum ada transaksi stok.</p>
+                <p className="muted">{t('Belum ada transaksi stok.')}</p>
               ) : (
                 <ul className="rows">
                   {data.recentMovements.map((m) => (
@@ -129,7 +130,7 @@ export default function DashboardPage() {
 function Stat({ label, value, unit, tone }) {
   return (
     <div className={`stat ${tone || ''}`}>
-      <span className="stat-label">{label}</span>
+      <span className="stat-label">{t(label)}</span>
       <span className="stat-value">
         {value}
         {unit && <small> {unit}</small>}

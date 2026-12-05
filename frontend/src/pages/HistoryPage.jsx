@@ -7,6 +7,7 @@ import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import ExportButtons from '../components/ExportButtons.jsx';
+import { t } from '../i18n.js';
 
 const PAGE_SIZE = 25;
 
@@ -51,17 +52,17 @@ export default function HistoryPage() {
   function describeFilters() {
     const parts = [];
     const prod = products.find((p) => String(p.id) === String(filters.productId));
-    if (prod) parts.push(`barang ${prod.name}`);
-    if (filters.type) parts.push(`jenis ${MOVEMENT_TYPES[filters.type]?.label}`);
+    if (prod) parts.push(`${t('barang')} ${prod.name}`);
+    if (filters.type) parts.push(`${t('jenis')} ${t(MOVEMENT_TYPES[filters.type]?.label)}`);
     const u = users.find((x) => String(x.id) === String(filters.userId));
-    if (u) parts.push(`staff ${u.fullName}`);
-    if (filters.from || filters.to) parts.push(`tanggal ${filters.from || 'awal'} sampai ${filters.to || 'hari ini'}`);
+    if (u) parts.push(`${t('staff')} ${u.fullName}`);
+    if (filters.from || filters.to) parts.push(t('tanggal {from} sampai {to}', { from: filters.from || t('awal'), to: filters.to || t('hari ini') }));
     return parts.join(', ');
   }
 
   async function runExport(format) {
     const rows = await api('/api/movements/export', { params: filters });
-    if (rows.length === 0) throw new Error('Tidak ada transaksi untuk diexport');
+    if (rows.length === 0) throw new Error(t('Tidak ada transaksi untuk diexport'));
     const { exportMovements } = await import('../reports.js');
     await exportMovements(rows, format, describeFilters());
   }
@@ -70,8 +71,8 @@ export default function HistoryPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Riwayat stok</h1>
-          <p className="muted">Semua perubahan stok beserta siapa yang mencatat.</p>
+          <h1>{t('Riwayat stok')}</h1>
+          <p className="muted">{t('Semua perubahan stok beserta siapa yang mencatat.')}</p>
         </div>
         <ExportButtons run={runExport} />
       </div>
@@ -80,9 +81,9 @@ export default function HistoryPage() {
 
       <div className="card filters">
         <label className="field">
-          <span>Barang</span>
+          <span>{t('Barang')}</span>
           <select value={filters.productId} onChange={set('productId')}>
-            <option value="">Semua barang</option>
+            <option value="">{t('Semua barang')}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.sku})
@@ -91,21 +92,21 @@ export default function HistoryPage() {
           </select>
         </label>
         <label className="field">
-          <span>Jenis</span>
+          <span>{t('Jenis')}</span>
           <select value={filters.type} onChange={set('type')}>
-            <option value="">Semua jenis</option>
-            {Object.entries(MOVEMENT_TYPES).map(([k, t]) => (
+            <option value="">{t('Semua jenis')}</option>
+            {Object.entries(MOVEMENT_TYPES).map(([k, mt]) => (
               <option key={k} value={k}>
-                {t.label}
+                {t(mt.label)}
               </option>
             ))}
           </select>
         </label>
         {isAdmin && (
           <label className="field">
-            <span>Staff</span>
+            <span>{t('Staff')}</span>
             <select value={filters.userId} onChange={set('userId')}>
-              <option value="">Semua staff</option>
+              <option value="">{t('Semua staff')}</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.fullName}
@@ -115,22 +116,22 @@ export default function HistoryPage() {
           </label>
         )}
         <label className="field">
-          <span>Dari tanggal</span>
+          <span>{t('Dari tanggal')}</span>
           <input type="date" value={filters.from} onChange={set('from')} />
         </label>
         <label className="field">
-          <span>Sampai tanggal</span>
+          <span>{t('Sampai tanggal')}</span>
           <input type="date" value={filters.to} onChange={set('to')} />
         </label>
         <div className="quick">
           <button className="btn small ghost" onClick={() => quickRange(0)}>
-            Hari ini
+            {t('Hari ini')}
           </button>
           <button className="btn small ghost" onClick={() => quickRange(6)}>
-            7 hari
+            {t('7 hari')}
           </button>
           <button className="btn small ghost" onClick={() => quickRange(29)}>
-            30 hari
+            {t('30 hari')}
           </button>
           <button
             className="btn small ghost"
@@ -139,15 +140,15 @@ export default function HistoryPage() {
               setFilters({ productId: '', type: '', userId: '', from: '', to: '' });
             }}
           >
-            Reset
+            {t('Reset')}
           </button>
         </div>
       </div>
 
       <div className="card flush">
         <ul className="m-list">
-          {!data && <li className="muted center">Memuat…</li>}
-          {data && data.items.length === 0 && <li className="muted center">Belum ada transaksi untuk filter ini.</li>}
+          {!data && <li className="muted center">{t('Memuat…')}</li>}
+          {data && data.items.length === 0 && <li className="muted center">{t('Belum ada transaksi untuk filter ini.')}</li>}
           {data &&
             data.items.map((m) => (
               <li key={m.id}>
@@ -162,7 +163,7 @@ export default function HistoryPage() {
                     <small className="muted">{fmtDateTime(m.createdAt)}</small>
                   </div>
                   <small className="muted block">
-                    Oleh {m.userName}. Stok jadi gudang {fmtNumber(m.gudangAfter)}, display {fmtNumber(m.displayAfter)}
+                    {t('Oleh {name}. Stok jadi gudang {g}, display {d}', { name: m.userName, g: fmtNumber(m.gudangAfter), d: fmtNumber(m.displayAfter) })}
                   </small>
                   {m.note && <small className="m-note">{m.note}</small>}
                 </div>
@@ -173,28 +174,28 @@ export default function HistoryPage() {
           <table>
             <thead>
               <tr>
-                <th>Waktu</th>
-                <th>Barang</th>
-                <th>Jenis</th>
-                <th className="num">Jumlah</th>
-                <th className="num">Gudang</th>
-                <th className="num">Display</th>
-                <th>Staff</th>
-                <th>Catatan</th>
+                <th>{t('Waktu')}</th>
+                <th>{t('Barang')}</th>
+                <th>{t('Jenis')}</th>
+                <th className="num">{t('Jumlah')}</th>
+                <th className="num">{t('Gudang')}</th>
+                <th className="num">{t('Display')}</th>
+                <th>{t('Staff')}</th>
+                <th>{t('Catatan')}</th>
               </tr>
             </thead>
             <tbody>
               {!data && (
                 <tr>
                   <td colSpan={8} className="muted center">
-                    Memuat…
+                    {t('Memuat…')}
                   </td>
                 </tr>
               )}
               {data && data.items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="muted center">
-                    Belum ada transaksi untuk filter ini.
+                    {t('Belum ada transaksi untuk filter ini.')}
                   </td>
                 </tr>
               )}
@@ -227,13 +228,13 @@ export default function HistoryPage() {
         {data && data.totalPages > 1 && (
           <div className="pager">
             <button className="btn small ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
-              Sebelumnya
+              {t('Sebelumnya')}
             </button>
             <span className="muted small">
-              Halaman {page + 1} dari {data.totalPages} ({fmtNumber(data.totalItems)} transaksi)
+              {t('Halaman {p} dari {total} ({n} transaksi)', { p: page + 1, total: data.totalPages, n: fmtNumber(data.totalItems) })}
             </span>
             <button className="btn small ghost" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
-              Berikutnya
+              {t('Berikutnya')}
             </button>
           </div>
         )}

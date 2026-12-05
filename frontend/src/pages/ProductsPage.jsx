@@ -10,6 +10,7 @@ import { FieldError, SubmitButton, hasErrors } from '../components/FormBits.jsx'
 import { useToast } from '../toast.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ExportButtons from '../components/ExportButtons.jsx';
+import { t } from '../i18n.js';
 
 function useIsPhone() {
   const query = '(max-width: 760px)';
@@ -39,11 +40,11 @@ function statusOf(p) {
 }
 
 function StatusPill({ p }) {
-  if (!p.active) return <span className="pill">Nonaktif</span>;
+  if (!p.active) return <span className="pill">{t('Nonaktif')}</span>;
   const s = statusOf(p);
-  if (s === 'habis') return <span className="pill danger">Habis</span>;
-  if (s === 'menipis') return <span className="pill warn">Menipis</span>;
-  return <span className="pill ok">Aman</span>;
+  if (s === 'habis') return <span className="pill danger">{t('Habis')}</span>;
+  if (s === 'menipis') return <span className="pill warn">{t('Menipis')}</span>;
+  return <span className="pill ok">{t('Aman')}</span>;
 }
 
 export default function ProductsPage() {
@@ -115,7 +116,7 @@ export default function ProductsPage() {
   async function toggleActive(p) {
     try {
       await api(`/api/products/${p.id}/active`, { method: 'PATCH', body: { active: !p.active } });
-      toast.success(p.active ? `"${p.name}" dinonaktifkan` : `"${p.name}" diaktifkan lagi`);
+      toast.success(p.active ? t('"{name}" dinonaktifkan', { name: p.name }) : t('"{name}" diaktifkan lagi', { name: p.name }));
       load();
     } catch (e) {
       toast.error(e.message);
@@ -132,9 +133,9 @@ export default function ProductsPage() {
 
   async function runExport(format) {
     const parts = [];
-    if (category) parts.push(`kategori ${category}`);
-    if (status) parts.push(`status ${STATUS.find((s) => s.key === status).label.toLowerCase()}`);
-    if (q) parts.push(`pencarian "${query.trim()}"`);
+    if (category) parts.push(`${t('kategori')} ${category}`);
+    if (status) parts.push(`${t('status')} ${t(STATUS.find((s) => s.key === status).label).toLowerCase()}`);
+    if (q) parts.push(`${t('pencarian')} "${query.trim()}"`);
     const { exportStock } = await import('../reports.js');
     await exportStock(filtered, format, parts.join(', '));
   }
@@ -143,14 +144,14 @@ export default function ProductsPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Daftar barang</h1>
-          <p className="muted">Stok terkini di gudang dan display.</p>
+          <h1>{t('Daftar barang')}</h1>
+          <p className="muted">{t('Stok terkini di gudang dan display.')}</p>
         </div>
         <div className="head-actions">
           <ExportButtons run={runExport} disabled={loading || filtered.length === 0} />
           {isAdmin && (
             <button className="btn primary" onClick={() => setEditing('new')}>
-              <Icon name="plus" size={18} /> Tambah barang
+              <Icon name="plus" size={18} /> {t('Tambah barang')}
             </button>
           )}
         </div>
@@ -161,9 +162,9 @@ export default function ProductsPage() {
       <div className="catalog">
         <aside className={`card filter-panel ${filterOpen ? 'open' : ''}`}>
           <div className="filter-group">
-            <h3>Kategori</h3>
+            <h3>{t('Kategori')}</h3>
             <button className={`filter-opt ${category === '' ? 'active' : ''}`} onClick={() => setCategory('')}>
-              Semua kategori <span className="count">{products.length}</span>
+              {t('Semua kategori')} <span className="count">{products.length}</span>
             </button>
             {categories.map(([c, n]) => (
               <button key={c} className={`filter-opt ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>
@@ -172,10 +173,10 @@ export default function ProductsPage() {
             ))}
           </div>
           <div className="filter-group">
-            <h3>Status stok</h3>
+            <h3>{t('Status stok')}</h3>
             {STATUS.map((s) => (
               <button key={s.key} className={`filter-opt ${status === s.key ? 'active' : ''}`} onClick={() => setStatus(s.key)}>
-                {s.label} <span className="count">{statusCounts[s.key]}</span>
+                {t(s.label)} <span className="count">{statusCounts[s.key]}</span>
               </button>
             ))}
           </div>
@@ -183,7 +184,7 @@ export default function ProductsPage() {
             <div className="filter-group">
               <label className="check">
                 <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-                Tampilkan nonaktif
+                {t('Tampilkan nonaktif')}
               </label>
             </div>
           )}
@@ -193,58 +194,58 @@ export default function ProductsPage() {
           <div className="catalog-bar">
             <label className="search">
               <Icon name="search" size={18} />
-              <input placeholder="Cari nama atau kode barang" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input placeholder={t('Cari nama atau kode barang')} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             <button className="btn filter-toggle" onClick={() => setFilterOpen((o) => !o)}>
-              <Icon name="filter" size={16} /> Filter{activeFilters > 0 && ` (${activeFilters})`}
+              <Icon name="filter" size={16} /> {t('Filter')}{activeFilters > 0 && ` (${activeFilters})`}
             </button>
-            <div className="view-toggle" role="group" aria-label="Tampilan">
-              <button className={view === 'grid' ? 'on' : ''} onClick={() => changeView('grid')} aria-label="Tampilan kartu" title="Kartu">
+            <div className="view-toggle" role="group" aria-label={t('Tampilan')}>
+              <button className={view === 'grid' ? 'on' : ''} onClick={() => changeView('grid')} aria-label={t('Tampilan kartu')} title={t('Kartu')}>
                 <Icon name="grid" size={18} />
               </button>
-              <button className={view === 'list' ? 'on' : ''} onClick={() => changeView('list')} aria-label="Tampilan tabel" title="Tabel">
+              <button className={view === 'list' ? 'on' : ''} onClick={() => changeView('list')} aria-label={t('Tampilan tabel')} title={t('Tabel')}>
                 <Icon name="rows" size={18} />
               </button>
             </div>
           </div>
           <div className="catalog-bar">
             <span className="result">
-              Menampilkan <strong>{filtered.length}</strong> dari {products.length} barang
+              {t('Menampilkan')} <strong>{filtered.length}</strong> {t('dari {n} barang', { n: products.length })}
             </span>
             {category && (
-              <button className="filter-chip" onClick={() => setCategory('')} aria-label={`Hapus filter kategori ${category}`}>
+              <button className="filter-chip" onClick={() => setCategory('')} aria-label={t('Hapus filter')}>
                 {category} <Icon name="x" size={14} />
               </button>
             )}
             {status && (
-              <button className="filter-chip" onClick={() => setStatus('')} aria-label="Hapus filter status">
-                {STATUS.find((s) => s.key === status)?.label} <Icon name="x" size={14} />
+              <button className="filter-chip" onClick={() => setStatus('')} aria-label={t('Hapus filter')}>
+                {t(STATUS.find((s) => s.key === status)?.label)} <Icon name="x" size={14} />
               </button>
             )}
             {(activeFilters > 0 || q) && (
               <button className="btn small ghost" onClick={clearFilters}>
-                Hapus filter
+                {t('Hapus filter')}
               </button>
             )}
           </div>
 
           {loading ? (
             <div className="card loading-block">
-              <span className="spinner" /> Memuat barang…
+              <span className="spinner" /> {t('Memuat barang…')}
             </div>
           ) : filtered.length === 0 ? (
             <div className="card empty">
               {products.length === 0 ? (
-                'Belum ada barang. Admin bisa menambahkan lewat tombol "Tambah barang".'
+                t('Belum ada barang. Admin bisa menambahkan lewat tombol "Tambah barang".')
               ) : (
                 <>
                   <p>
                     {status && !category && !q
-                      ? `Tidak ada barang dengan status ${STATUS.find((s) => s.key === status)?.label.toLowerCase()}.`
-                      : 'Tidak ada barang yang cocok dengan filter ini.'}
+                      ? t('Tidak ada barang dengan status {s}.', { s: t(STATUS.find((s) => s.key === status)?.label).toLowerCase() })
+                      : t('Tidak ada barang yang cocok dengan filter ini.')}
                   </p>
                   <button className="btn" onClick={clearFilters}>
-                    Tampilkan semua barang
+                    {t('Tampilkan semua barang')}
                   </button>
                 </>
               )}
@@ -266,25 +267,25 @@ export default function ProductsPage() {
                     </div>
                     <div className="stock-split">
                       <div>
-                        <small>Gudang</small>
+                        <small>{t('Gudang')}</small>
                         <strong>{fmtNumber(p.stockGudang)}</strong>
                       </div>
                       <div>
-                        <small>Display</small>
+                        <small>{t('Display')}</small>
                         <strong>{fmtNumber(p.stockDisplay)}</strong>
                       </div>
                     </div>
                     <div className="product-actions">
                       {p.active && (
                         <Link className="btn small primary" to={`/catat?productId=${p.id}`}>
-                          Catat
+                          {t('Catat')}
                         </Link>
                       )}
                       <Link className="btn small" to={`/riwayat?productId=${p.id}`}>
-                        Riwayat
+                        {t('Riwayat')}
                       </Link>
                       {isAdmin && (
-                        <button className="btn small icon" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`} title="Edit">
+                        <button className="btn small icon" onClick={() => setEditing(p)} aria-label={`${t('Edit')} ${p.name}`} title={t('Edit')}>
                           <Icon name="edit" size={16} />
                         </button>
                       )}
@@ -299,14 +300,14 @@ export default function ProductsPage() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Barang</th>
-                      <th>Kategori</th>
-                      <th className="num">Harga</th>
-                      <th className="num">Gudang</th>
-                      <th className="num">Display</th>
-                      <th className="num">Total</th>
-                      <th>Status</th>
-                      <th aria-label="Aksi" />
+                      <th>{t('Barang')}</th>
+                      <th>{t('Kategori')}</th>
+                      <th className="num">{t('Harga')}</th>
+                      <th className="num">{t('Gudang')}</th>
+                      <th className="num">{t('Display')}</th>
+                      <th className="num">{t('Total')}</th>
+                      <th>{t('Status')}</th>
+                      <th aria-label={t('Aksi')} />
                     </tr>
                   </thead>
                   <tbody>
@@ -334,15 +335,15 @@ export default function ProductsPage() {
                         <td className="actions">
                           {p.active && (
                             <Link className="btn small primary" to={`/catat?productId=${p.id}`}>
-                              Catat
+                              {t('Catat')}
                             </Link>
                           )}
                           <Link className="btn small" to={`/riwayat?productId=${p.id}`}>
-                            Riwayat
+                            {t('Riwayat')}
                           </Link>
                           {isAdmin && (
                             <button className="btn small" onClick={() => setEditing(p)}>
-                              Edit
+                              {t('Edit')}
                             </button>
                           )}
                         </td>
@@ -358,13 +359,13 @@ export default function ProductsPage() {
 
       {confirming && (
         <ConfirmDialog
-          title={confirming.active ? 'Nonaktifkan barang?' : 'Aktifkan lagi barang?'}
+          title={confirming.active ? t('Nonaktifkan barang?') : t('Aktifkan lagi barang?')}
           message={
             confirming.active
-              ? `"${confirming.name}" tidak akan muncul lagi di pilihan catat stok. Riwayat stoknya tetap tersimpan.`
-              : `"${confirming.name}" akan muncul lagi di daftar barang dan pilihan catat stok.`
+              ? t('"{name}" tidak akan muncul lagi di pilihan catat stok. Riwayat stoknya tetap tersimpan.', { name: confirming.name })
+              : t('"{name}" akan muncul lagi di daftar barang dan pilihan catat stok.', { name: confirming.name })
           }
-          confirmText={confirming.active ? 'Ya, nonaktifkan' : 'Ya, aktifkan'}
+          confirmText={confirming.active ? t('Ya, nonaktifkan') : t('Ya, aktifkan')}
           danger={confirming.active}
           onConfirm={() => toggleActive(confirming)}
           onClose={() => setConfirming(null)}
@@ -405,11 +406,11 @@ function shrinkImage(file, max = 800) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Foto gagal diproses'))), 'image/jpeg', 0.85);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Foto gagal diproses')))), 'image/jpeg', 0.85);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('File ini bukan foto yang bisa dibaca'));
+      reject(new Error(t('File ini bukan foto yang bisa dibaca')));
     };
     img.src = url;
   });
@@ -418,16 +419,16 @@ function shrinkImage(file, max = 800) {
 function validateProduct(form) {
   const e = {};
   const sku = form.sku.trim();
-  if (!sku) e.sku = 'Kode barang wajib diisi';
-  else if (!/^[A-Za-z0-9-]{2,40}$/.test(sku)) e.sku = 'Hanya huruf, angka, dan tanda strip (2–40 karakter)';
-  if (!form.category.trim()) e.category = 'Kategori wajib diisi';
-  if (!form.name.trim()) e.name = 'Nama barang wajib diisi';
-  else if (form.name.trim().length < 3) e.name = 'Nama barang minimal 3 karakter';
-  if (form.price === '' || form.price === null) e.price = 'Harga wajib diisi';
-  else if (Number(form.price) < 0) e.price = 'Harga tidak boleh minus';
-  if (form.minStock === '' || form.minStock === null) e.minStock = 'Batas stok wajib diisi';
+  if (!sku) e.sku = t('Kode barang wajib diisi');
+  else if (!/^[A-Za-z0-9-]{2,40}$/.test(sku)) e.sku = t('Hanya huruf, angka, dan tanda strip (2–40 karakter)');
+  if (!form.category.trim()) e.category = t('Kategori wajib diisi');
+  if (!form.name.trim()) e.name = t('Nama barang wajib diisi');
+  else if (form.name.trim().length < 3) e.name = t('Nama barang minimal 3 karakter');
+  if (form.price === '' || form.price === null) e.price = t('Harga wajib diisi');
+  else if (Number(form.price) < 0) e.price = t('Harga tidak boleh minus');
+  if (form.minStock === '' || form.minStock === null) e.minStock = t('Batas stok wajib diisi');
   else if (Number(form.minStock) < 0 || !Number.isInteger(Number(form.minStock)))
-    e.minStock = 'Harus bilangan bulat 0 atau lebih';
+    e.minStock = t('Harus bilangan bulat 0 atau lebih');
   return e;
 }
 
@@ -443,7 +444,7 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
     if (!file) return;
     setPhotoError('');
     if (!file.type.startsWith('image/')) {
-      setPhotoError('Pilih file foto (JPG atau PNG)');
+      setPhotoError(t('Pilih file foto (JPG atau PNG)'));
       return;
     }
     try {
@@ -491,10 +492,10 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
         try {
           await api(`/api/products/${saved.id}/image`, { method: 'POST', body: fd });
         } catch (err) {
-          toast.error(`Data tersimpan, tapi foto gagal diupload: ${err.message}`);
+          toast.error(`${t('Data tersimpan, tapi foto gagal diupload:')} ${err.message}`);
         }
       }
-      toast.success(product ? `Perubahan "${form.name.trim()}" disimpan` : `Barang "${form.name.trim()}" ditambahkan`);
+      toast.success(product ? t('Perubahan "{name}" disimpan', { name: form.name.trim() }) : t('Barang "{name}" ditambahkan', { name: form.name.trim() }));
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -503,11 +504,11 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
   }
 
   return (
-    <Modal title={product ? 'Edit barang' : 'Tambah barang'} onClose={onClose}>
+    <Modal title={product ? t('Edit barang') : t('Tambah barang')} onClose={onClose}>
       <form onSubmit={submit} className="form" noValidate>
         {error && <div className="alert error">{error}</div>}
         <div className="field">
-          <span className="label">Foto barang</span>
+          <span className="label">{t('Foto barang')}</span>
           <div className="image-field">
             {currentPhoto ? (
               <img className="preview-img" src={currentPhoto} alt="Foto barang" />
@@ -518,9 +519,9 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
             )}
             <div className="actions">
               <button type="button" className="btn small" onClick={() => fileRef.current?.click()}>
-                <Icon name="image" size={16} /> {currentPhoto ? 'Ganti foto' : 'Pilih foto'}
+                <Icon name="image" size={16} /> {currentPhoto ? t('Ganti foto') : t('Pilih foto')}
               </button>
-              <small className="hint">JPG/PNG, otomatis dikecilkan sebelum diupload.</small>
+              <small className="hint">{t('JPG/PNG, otomatis dikecilkan sebelum diupload.')}</small>
               {photoError && <FieldError msg={photoError} />}
             </div>
             <input ref={fileRef} className="file-input" type="file" accept="image/*" onChange={pickPhoto} />
@@ -528,13 +529,13 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
         </div>
         <div className="form-row">
           <label className={cls('sku')}>
-            <span>Kode barang (SKU)</span>
-            <input value={form.sku} onChange={set('sku')} placeholder="mis. APP-011" maxLength={40} />
+            <span>{t('Kode barang (SKU)')}</span>
+            <input value={form.sku} onChange={set('sku')} placeholder={t('mis. APP-011')} maxLength={40} />
             <FieldError msg={errors.sku} />
           </label>
           <label className={cls('category')}>
-            <span>Kategori</span>
-            <input value={form.category} onChange={set('category')} list="category-list" placeholder="mis. Apparel" maxLength={60} />
+            <span>{t('Kategori')}</span>
+            <input value={form.category} onChange={set('category')} list="category-list" placeholder={t('mis. Apparel')} maxLength={60} />
             <datalist id="category-list">
               {categories.map((c) => (
                 <option key={c} value={c} />
@@ -544,37 +545,37 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
           </label>
         </div>
         <label className={cls('name')}>
-          <span>Nama barang</span>
-          <input value={form.name} onChange={set('name')} placeholder="mis. T-Shirt Basic Navy" maxLength={150} />
+          <span>{t('Nama barang')}</span>
+          <input value={form.name} onChange={set('name')} placeholder={t('mis. T-Shirt Basic Navy')} maxLength={150} />
           <FieldError msg={errors.name} />
         </label>
         <div className="form-row">
           <label className={cls('price')}>
-            <span>Harga jual (Rp)</span>
-            <input type="number" min="0" step="500" inputMode="numeric" value={form.price} onChange={set('price')} placeholder="mis. 150000" />
+            <span>{t('Harga jual (Rp)')}</span>
+            <input type="number" min="0" step="500" inputMode="numeric" value={form.price} onChange={set('price')} placeholder={t('mis. 150000')} />
             <FieldError msg={errors.price} />
           </label>
           <label className={cls('minStock')}>
-            <span>Batas stok menipis</span>
+            <span>{t('Batas stok menipis')}</span>
             <input type="number" min="0" inputMode="numeric" value={form.minStock} onChange={set('minStock')} />
             <FieldError msg={errors.minStock} />
           </label>
         </div>
         {!product && (
           <p className="muted small">
-            Barang baru dimulai dengan stok 0. Setelah disimpan, catat stok awal lewat menu <strong>Catat Stok</strong>, pilih <strong>Barang masuk</strong>.
+            {t('Barang baru dimulai dengan stok 0. Setelah disimpan, catat stok awal lewat menu')} <strong>{t('Catat Stok')}</strong>, {t('pilih')} <strong>{t('Barang masuk')}</strong>.
           </p>
         )}
         <div className="form-actions">
           {product && (
             <button type="button" className="btn ghost" style={{ marginRight: 'auto' }} onClick={() => onToggleActive(product)}>
-              {product.active ? 'Nonaktifkan barang' : 'Aktifkan barang'}
+              {product.active ? t('Nonaktifkan barang') : t('Aktifkan barang')}
             </button>
           )}
           <button type="button" className="btn ghost" onClick={onClose}>
-            Batal
+            {t('Batal')}
           </button>
-          <SubmitButton loading={saving}>Simpan</SubmitButton>
+          <SubmitButton loading={saving}>{t('Simpan')}</SubmitButton>
         </div>
       </form>
     </Modal>

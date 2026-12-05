@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from './Icon.jsx';
 import ProductImage from './ProductImage.jsx';
+import { t } from '../i18n.js';
 
 /** Lonceng notifikasi: daftar barang yang stoknya habis atau menipis. */
 export default function NotificationBell() {
@@ -49,7 +50,7 @@ export default function NotificationBell() {
         type="button"
         className={`icon-circle ${open ? 'on' : ''}`}
         onClick={toggle}
-        aria-label={count > 0 ? `${count} notifikasi stok` : 'Notifikasi'}
+        aria-label={count > 0 ? t('{n} notifikasi stok', { n: count }) : t('Notifikasi')}
         aria-expanded={open}
       >
         <Icon name="bell" size={19} />
@@ -57,10 +58,10 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="notif-panel" role="dialog" aria-label="Notifikasi stok">
+        <div className="notif-panel" role="dialog" aria-label={t('Notifikasi stok')}>
           <div className="notif-head">
-            <strong>Notifikasi stok</strong>
-            <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Tutup">
+            <strong>{t('Notifikasi stok')}</strong>
+            <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label={t('Tutup')}>
               <Icon name="x" size={18} />
             </button>
           </div>
@@ -68,21 +69,21 @@ export default function NotificationBell() {
           {count === 0 ? (
             <div className="notif-empty">
               <Icon name="check" size={22} />
-              <p>Semua stok aman. Belum ada barang yang perlu diisi ulang.</p>
+              <p>{t('Semua stok aman. Belum ada barang yang perlu diisi ulang.')}</p>
             </div>
           ) : (
             <>
               <div className="notif-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={tab === 'habis'} className={tab === 'habis' ? 'on' : ''} onClick={() => setTab('habis')}>
-                  Habis <span>{habis.length}</span>
+                  {t('Habis')} <span>{habis.length}</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'menipis'} className={tab === 'menipis' ? 'on' : ''} onClick={() => setTab('menipis')}>
-                  Menipis <span>{menipis.length}</span>
+                  {t('Menipis')} <span>{menipis.length}</span>
                 </button>
               </div>
 
               <ul className="notif-list">
-                {list.length === 0 && <li className="notif-none">Tidak ada barang di sini.</li>}
+                {list.length === 0 && <li className="notif-none">{t('Tidak ada barang di sini.')}</li>}
                 {list.map((p) => (
                   <li key={p.id}>
                     <ProductImage url={p.imageUrl} alt="" className="thumb sm" />
@@ -90,19 +91,19 @@ export default function NotificationBell() {
                       <strong>{p.name}</strong>
                       <small>
                         {p.totalStock === 0
-                          ? 'Stok habis di gudang dan display'
-                          : `Sisa ${p.totalStock} (gudang ${p.stockGudang}, display ${p.stockDisplay}), batas ${p.minStock}`}
+                          ? t('Stok habis di gudang dan display')
+                          : t('Sisa {total} (gudang {g}, display {d}), batas {min}', { total: p.totalStock, g: p.stockGudang, d: p.stockDisplay, min: p.minStock })}
                       </small>
                     </div>
                     <Link to={`/catat?productId=${p.id}`} className="btn small">
-                      Catat
+                      {t('Catat')}
                     </Link>
                   </li>
                 ))}
               </ul>
 
               <Link to={`/barang?status=${tab}`} className="notif-foot">
-                Lihat di halaman Barang
+                {t('Lihat di halaman Barang')}
               </Link>
             </>
           )}

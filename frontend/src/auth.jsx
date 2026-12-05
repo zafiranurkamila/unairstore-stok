@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
 import { useToast } from './toast.jsx';
+import { t } from './i18n.js';
 
 const AuthContext = createContext(null);
 
@@ -18,12 +19,12 @@ export function AuthProvider({ children }) {
   /** Keluar atas permintaan pengguna (dengan notifikasi). */
   const signOut = useCallback(() => {
     logout();
-    toast.success('Kamu berhasil keluar. Sampai jumpa!');
+    toast.success(t('Kamu berhasil keluar. Sampai jumpa!'));
   }, [logout, toast]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      if (getToken()) toast.error('Sesi login sudah habis, silakan masuk lagi');
+      if (getToken()) toast.error(t('Sesi login sudah habis, silakan masuk lagi'));
       logout();
     });
     if (!getToken()) return;

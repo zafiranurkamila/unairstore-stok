@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
+import { getLang, setLang, t } from '../i18n.js';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 
 // Tiga kolom foto yang bergerak di halaman login
@@ -14,15 +15,15 @@ const STRIP = LOGIN_COLUMNS.flatMap((c) => c.skus);
 
 function checkUsername(v) {
   const s = v.trim();
-  if (!s) return 'Username wajib diisi';
-  if (/\s/.test(s)) return 'Username tidak boleh mengandung spasi';
-  if (s.length < 3) return 'Username minimal 3 karakter';
+  if (!s) return t('Username wajib diisi');
+  if (/\s/.test(s)) return t('Username tidak boleh mengandung spasi');
+  if (s.length < 3) return t('Username minimal 3 karakter');
   return undefined;
 }
 
 function checkPassword(v) {
-  if (!v) return 'Password wajib diisi';
-  if (v.length < 6) return 'Password minimal 6 karakter';
+  if (!v) return t('Password wajib diisi');
+  if (v.length < 6) return t('Password minimal 6 karakter');
   return undefined;
 }
 
@@ -45,15 +46,15 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const user = await login(username.trim(), password);
-      toast.success(`Selamat datang, ${user.fullName.split(' ')[0]}!`);
+      toast.success(t('Selamat datang, {name}!', { name: user.fullName.split(' ')[0] }));
     } catch (err) {
-      if (err.message === 'Username atau password salah') {
-        setError('Username atau password salah. Periksa lagi huruf besar/kecil dan coba lagi.');
+      if (err.raw === 'Username atau password salah') {
+        setError(t('Username atau password salah. Periksa lagi huruf besar/kecil dan coba lagi.'));
         setPassword('');
       } else {
         setError(err.message);
       }
-      toast.error('Gagal masuk');
+      toast.error(t('Gagal masuk'));
       setLoading(false);
     }
   }
@@ -62,8 +63,8 @@ export default function LoginPage() {
     <div className="login-wrap">
       <aside className="login-side">
         <div>
-          <h2>Catat stok gudang dan display tanpa kertas</h2>
-          <p>Setiap barang masuk, pindah ke display, dan terjual tercatat rapi lengkap dengan siapa yang mencatat.</p>
+          <h2>{t('Catat stok gudang dan display tanpa kertas')}</h2>
+          <p>{t('Setiap barang masuk, pindah ke display, dan terjual tercatat rapi lengkap dengan siapa yang mencatat.')}</p>
         </div>
         <div className="login-photos" aria-hidden="true">
           {LOGIN_COLUMNS.map((col, i) => (
@@ -87,6 +88,10 @@ export default function LoginPage() {
 
       <div className="login-main">
       <form className="login-card" onSubmit={submit} noValidate>
+        <div className="segmented login-lang" role="radiogroup" aria-label={t('Bahasa')}>
+          <button type="button" className={getLang() === 'id' ? 'on' : ''} onClick={() => setLang('id')}>ID</button>
+          <button type="button" className={getLang() === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
+        </div>
         <div className="login-brand">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">
@@ -94,11 +99,11 @@ export default function LoginPage() {
             </span>
             <div>
               <strong>Unair Store</strong>
-              <small>Sistem stok barang</small>
+              <small>{t('Sistem stok barang')}</small>
             </div>
           </div>
-          <h1>Masuk ke akun</h1>
-          <p>Gunakan username dan password yang diberikan admin.</p>
+          <h1>{t('Masuk ke akun')}</h1>
+          <p>{t('Gunakan username dan password yang diberikan admin.')}</p>
         </div>
 
         {error && <div className="alert error">{error}</div>}
@@ -116,7 +121,7 @@ export default function LoginPage() {
             }}
             autoComplete="username"
             autoCapitalize="none"
-            placeholder="mis. admin"
+            placeholder={t('mis. admin')}
             autoFocus
             aria-invalid={Boolean(errors.username)}
           />
@@ -138,8 +143,8 @@ export default function LoginPage() {
           <FieldError msg={errors.password} />
         </label>
 
-        <SubmitButton loading={loading} loadingText="Memeriksa akun…" className="btn primary block">
-          Masuk
+        <SubmitButton loading={loading} loadingText={t('Memeriksa akun…')} className="btn primary block">
+          {t('Masuk')}
         </SubmitButton>
       </form>
       </div>

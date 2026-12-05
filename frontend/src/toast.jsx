@@ -1,4 +1,5 @@
 import Icon from './components/Icon.jsx';
+import { t as tr } from './i18n.js';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
@@ -38,7 +39,7 @@ export function ToastProvider({ children }) {
               <Icon name={t.type === 'success' ? 'check' : t.type === 'error' ? 'alert' : 'info'} size={18} />
             </span>
             <span className="toast-msg">{t.message}</span>
-            <button className="toast-close" onClick={() => dismiss(t.id)} aria-label="Tutup notifikasi">
+            <button className="toast-close" onClick={() => dismiss(t.id)} aria-label={tr('Tutup notifikasi')}>
               <Icon name="x" size={16} />
             </button>
           </div>

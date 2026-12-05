@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
+import { t } from '../i18n.js';
 
 /** Kolom password dengan tombol ikon mata untuk menampilkan/menyembunyikan. */
 export function PasswordInput({ value, onChange, autoComplete = 'current-password', invalid = false, ...rest }) {
@@ -18,8 +19,8 @@ export function PasswordInput({ value, onChange, autoComplete = 'current-passwor
         type="button"
         className="password-toggle"
         onClick={() => setShow((s) => !s)}
-        aria-label={show ? 'Sembunyikan password' : 'Tampilkan password'}
-        title={show ? 'Sembunyikan password' : 'Tampilkan password'}
+        aria-label={show ? t('Sembunyikan password') : t('Tampilkan password')}
+        title={show ? t('Sembunyikan password') : t('Tampilkan password')}
       >
         <Icon name={show ? 'eye-off' : 'eye'} size={20} />
       </button>
@@ -43,11 +44,11 @@ export function Spinner() {
 }
 
 /** Tombol simpan dengan animasi loading. */
-export function SubmitButton({ loading, children, loadingText = 'Menyimpan…', className = 'btn primary', ...rest }) {
+export function SubmitButton({ loading, children, loadingText, className = 'btn primary', ...rest }) {
   return (
     <button type="submit" className={className} disabled={loading} aria-busy={loading} {...rest}>
       {loading && <Spinner />}
-      {loading ? loadingText : children}
+      {loading ? loadingText || t('Menyimpan…') : children}
     </button>
   );
 }

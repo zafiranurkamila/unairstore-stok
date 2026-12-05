@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
+import { t } from '../i18n.js';
 
 /** Pemberitahuan berhasil di tengah layar, ditutup dengan tombol Oke. */
 export default function SuccessDialog({ title, children, onClose }) {
@@ -21,7 +22,7 @@ export default function SuccessDialog({ title, children, onClose }) {
         <div className="success-body">{children}</div>
         <div className="form-actions">
           <button type="button" className="btn primary" onClick={onClose} autoFocus>
-            Oke
+            {t('Oke')}
           </button>
         </div>
       </div>

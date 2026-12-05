@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
 const TOKEN_KEY = 'stok_token';
 
@@ -49,7 +51,7 @@ export async function api(path, { method = 'GET', body, params } = {}) {
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
-    throw new Error('Koneksi bermasalah. Periksa internet kamu, lalu coba lagi.');
+    throw new Error(t('Koneksi bermasalah. Periksa internet kamu, lalu coba lagi.'));
   }
 
   if (res.status === 401 && path !== '/api/auth/login') onUnauthorized();
@@ -64,7 +66,11 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   }
   if (!res.ok) {
     const fallback = res.status >= 500 ? 'Server sedang bermasalah, coba lagi sebentar.' : `Terjadi kesalahan (${res.status})`;
-    throw new Error((data && data.message) || fallback);
+    const raw = (data && data.message) || fallback;
+    const err = new Error(t(raw));
+    err.raw = raw; // pesan asli dari server (bahasa Indonesia) untuk dicek di kode
+    err.status = res.status;
+    throw err;
   }
   return data;
 }

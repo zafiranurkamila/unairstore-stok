@@ -7,6 +7,7 @@ import { MOVEMENT_TYPES, fmtNumber, previewStock } from '../format.js';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import Icon from '../components/Icon.jsx';
+import { t } from '../i18n.js';
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
 export default function RecordPage() {
@@ -58,25 +59,25 @@ export default function RecordPage() {
 
   function validate() {
     const e = {};
-    if (!productId) e.product = 'Pilih barang terlebih dahulu';
+    if (!productId) e.product = t('Pilih barang terlebih dahulu');
     if (isOpname) {
       for (const [key, val, label] of [
-        ['countGudang', countGudang, 'gudang'],
-        ['countDisplay', countDisplay, 'display'],
+        ['countGudang', countGudang, t('gudang')],
+        ['countDisplay', countDisplay, t('display')],
       ]) {
-        if (val === '') e[key] = `Isi hasil hitung ${label}`;
-        else if (Number(val) < 0 || !Number.isInteger(Number(val))) e[key] = 'Harus bilangan bulat 0 atau lebih';
+        if (val === '') e[key] = t('Isi hasil hitung {where}', { where: label });
+        else if (Number(val) < 0 || !Number.isInteger(Number(val))) e[key] = t('Harus bilangan bulat 0 atau lebih');
       }
-      if (!note.trim()) e.note = 'Catatan wajib diisi untuk stok opname';
+      if (!note.trim()) e.note = t('Catatan wajib diisi untuk stok opname');
     } else {
       const n = Number(qty);
-      if (qty === '') e.qty = 'Jumlah wajib diisi';
-      else if (!Number.isInteger(n) || n < 1) e.qty = 'Jumlah harus bilangan bulat minimal 1';
-      else if (n > 100000) e.qty = 'Jumlah terlalu besar';
+      if (qty === '') e.qty = t('Jumlah wajib diisi');
+      else if (!Number.isInteger(n) || n < 1) e.qty = t('Jumlah harus bilangan bulat minimal 1');
+      else if (n > 100000) e.qty = t('Jumlah terlalu besar');
       else if (product && !preview) {
         const where = ['PINDAH_DISPLAY', 'RUSAK_GUDANG'].includes(type) ? 'gudang' : 'display';
         const avail = where === 'gudang' ? product.stockGudang : product.stockDisplay;
-        e.qty = `Stok ${where} hanya ${avail}, tidak cukup`;
+        e.qty = t('Stok {where} hanya {n}, tidak cukup', { where: t(where), n: avail });
       }
     }
     return e;
@@ -99,7 +100,7 @@ export default function RecordPage() {
     const v = validate();
     setErrors(v);
     if (hasErrors(v)) {
-      toast.error('Masih ada isian yang perlu diperbaiki');
+      toast.error(t('Masih ada isian yang perlu diperbaiki'));
       return;
     }
     setSaving(true);
@@ -114,13 +115,13 @@ export default function RecordPage() {
       };
       const saved = await api('/api/movements', { method: 'POST', body });
       setLastSaved(saved);
-      toast.success(`${MOVEMENT_TYPES[saved.type].label}: ${saved.productName} tersimpan`);
+      toast.success(t('{type}: {name} tersimpan', { type: t(MOVEMENT_TYPES[saved.type].label), name: saved.productName }));
       setQty('');
       setNote('');
       await loadProducts();
     } catch (err) {
       setError(err.message);
-      toast.error('Gagal menyimpan transaksi');
+      toast.error(t('Gagal menyimpan transaksi'));
     } finally {
       setSaving(false);
     }
@@ -130,17 +131,17 @@ export default function RecordPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Catat perubahan stok</h1>
-          <p className="muted">Pengganti catatan kertas: setiap perubahan tercatat dengan nama staff dan waktunya.</p>
+          <h1>{t('Catat perubahan stok')}</h1>
+          <p className="muted">{t('Pengganti catatan kertas: setiap perubahan tercatat dengan nama staff dan waktunya.')}</p>
         </div>
       </div>
 
       {lastSaved && (
         <div className="alert success">
-          Tersimpan: <MovementBadge type={lastSaved.type} /> {lastSaved.productName}, {fmtNumber(lastSaved.quantity)} pcs.
-          Stok sekarang: gudang <strong>{lastSaved.gudangAfter}</strong>, display <strong>{lastSaved.displayAfter}</strong>.{' '}
+          {t('Tersimpan')}: <MovementBadge type={lastSaved.type} /> {lastSaved.productName}, {fmtNumber(lastSaved.quantity)} pcs.{' '}
+          {t('Stok sekarang')}: {t('gudang')} <strong>{lastSaved.gudangAfter}</strong>, {t('display')} <strong>{lastSaved.displayAfter}</strong>.{' '}
           <Link to="/riwayat" className="link">
-            Lihat riwayat
+            {t('Lihat riwayat')}
           </Link>
         </div>
       )}
@@ -148,31 +149,31 @@ export default function RecordPage() {
 
       <form className="card form" onSubmit={submit} noValidate>
         <fieldset className="field">
-          <legend>1. Jenis transaksi</legend>
+          <legend>1. {t('Jenis transaksi')}</legend>
           <div className="type-chips" role="radiogroup">
-            {types.map(([key, t]) => (
+            {types.map(([key, mt]) => (
               <label key={key} className={`type-chip ${type === key ? 'selected' : ''}`}>
                 <input type="radio" name="type" value={key} checked={type === key} onChange={() => changeType(key)} />
-                {t.label}
+                {t(mt.label)}
               </label>
             ))}
           </div>
-          <small className="hint">{MOVEMENT_TYPES[type].hint}</small>
+          <small className="hint">{t(MOVEMENT_TYPES[type].hint)}</small>
         </fieldset>
 
         <div className={`field ${errors.product ? 'invalid' : ''}`}>
-          <span className="label">2. Pilih barang</span>
+          <span className="label">2. {t('Pilih barang')}</span>
           {product ? (
             <div className="picked">
               <ProductImage url={product.imageUrl} alt={product.name} className="thumb lg" />
               <div>
                 <strong>{product.name}</strong>
                 <small className="block">
-                  {product.sku}, gudang {product.stockGudang}, display {product.stockDisplay}
+                  {product.sku}, {t('gudang')} {product.stockGudang}, {t('display')} {product.stockDisplay}
                 </small>
               </div>
               <button type="button" className="btn small" onClick={() => pickProduct('')}>
-                Ganti
+                {t('Ganti')}
               </button>
             </div>
           ) : (
@@ -180,22 +181,22 @@ export default function RecordPage() {
               <label className="search">
                 <Icon name="search" size={18} />
                 <input
-                  placeholder="Ketik nama atau kode barang…"
+                  placeholder={t('Ketik nama atau kode barang…')}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  aria-label="Cari barang"
+                  aria-label={t('Cari barang')}
                   aria-invalid={Boolean(errors.product)}
                 />
               </label>
-              <div className="picker-list" role="listbox" aria-label="Daftar barang">
-                {visibleProducts.length === 0 && <p className="muted small">Barang tidak ditemukan.</p>}
+              <div className="picker-list" role="listbox" aria-label={t('Daftar barang')}>
+                {visibleProducts.length === 0 && <p className="muted small">{t('Barang tidak ditemukan.')}</p>}
                 {visibleProducts.map((p) => (
                   <button type="button" key={p.id} className="picker-item" onClick={() => pickProduct(p.id)}>
                     <ProductImage url={p.imageUrl} alt="" />
                     <span>
                       <strong>{p.name}</strong>
                       <small>
-                        {p.sku}, gudang {p.stockGudang}, display {p.stockDisplay}
+                        {p.sku}, {t('gudang')} {p.stockGudang}, {t('display')} {p.stockDisplay}
                       </small>
                     </span>
                   </button>
@@ -209,7 +210,7 @@ export default function RecordPage() {
         {isOpname ? (
           <div className="form-row">
             <label className={`field ${errors.countGudang ? 'invalid' : ''}`}>
-              <span>3. Hasil hitung gudang</span>
+              <span>3. {t('Hasil hitung gudang')}</span>
               <input
                 type="number"
                 min="0"
@@ -223,7 +224,7 @@ export default function RecordPage() {
               <FieldError msg={errors.countGudang} />
             </label>
             <label className={`field ${errors.countDisplay ? 'invalid' : ''}`}>
-              <span>Hasil hitung display</span>
+              <span>{t('Hasil hitung display')}</span>
               <input
                 type="number"
                 min="0"
@@ -239,7 +240,7 @@ export default function RecordPage() {
           </div>
         ) : (
           <label className={`field ${errors.qty ? 'invalid' : ''}`}>
-            <span>3. Jumlah (pcs)</span>
+            <span>3. {t('Jumlah (pcs)')}</span>
             <input
               type="number"
               min="1"
@@ -249,14 +250,14 @@ export default function RecordPage() {
                 setQty(e.target.value);
                 clearError(setErrors, 'qty');
               }}
-              placeholder="mis. 50"
+              placeholder={t('mis. 50')}
             />
             <FieldError msg={errors.qty} />
           </label>
         )}
 
         <label className={`field ${errors.note ? 'invalid' : ''}`}>
-          <span>Catatan {isOpname ? '(wajib)' : '(opsional)'}</span>
+          <span>{t('Catatan')} {isOpname ? t('(wajib)') : t('(opsional)')}</span>
           <input
             value={note}
             onChange={(e) => {
@@ -264,7 +265,7 @@ export default function RecordPage() {
               clearError(setErrors, 'note');
             }}
             maxLength={255}
-            placeholder={isOpname ? 'mis. Hasil stok opname akhir bulan' : 'mis. Kiriman dari vendor, no. nota 123'}
+            placeholder={isOpname ? t('mis. Hasil stok opname akhir bulan') : t('mis. Kiriman dari vendor, no. nota 123')}
           />
           <FieldError msg={errors.note} />
         </label>
@@ -272,23 +273,23 @@ export default function RecordPage() {
         {product && (
           <div className={`preview ${preview ? '' : 'invalid'}`}>
             <div>
-              <span className="muted small">Gudang</span>
+              <span className="muted small">{t('Gudang')}</span>
               <strong>
-                {product.stockGudang} <span className="jadi">jadi</span> {preview ? preview.gudang : '?'}
+                {product.stockGudang} <span className="jadi">{t('jadi')}</span> {preview ? preview.gudang : '?'}
               </strong>
             </div>
             <div>
-              <span className="muted small">Display</span>
+              <span className="muted small">{t('Display')}</span>
               <strong>
-                {product.stockDisplay} <span className="jadi">jadi</span> {preview ? preview.display : '?'}
+                {product.stockDisplay} <span className="jadi">{t('jadi')}</span> {preview ? preview.display : '?'}
               </strong>
             </div>
-            {!preview && <p className="small">Stok tidak cukup untuk jumlah ini.</p>}
+            {!preview && <p className="small">{t('Stok tidak cukup untuk jumlah ini.')}</p>}
           </div>
         )}
 
         <SubmitButton loading={saving} className="btn primary block">
-          Simpan transaksi
+          {t('Simpan transaksi')}
         </SubmitButton>
       </form>
     </>

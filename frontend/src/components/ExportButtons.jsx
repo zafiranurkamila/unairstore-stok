@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
 import { useToast } from '../toast.jsx';
+import { t } from '../i18n.js';
 
 /** Dua tombol export: Excel (.xlsx) dan PDF. run(format) mengerjakan pembuatan file. */
 export default function ExportButtons({ run, disabled }) {
@@ -11,9 +12,9 @@ export default function ExportButtons({ run, disabled }) {
     setBusy(format);
     try {
       await run(format);
-      toast.success(format === 'pdf' ? 'File PDF berhasil diunduh' : 'File Excel berhasil diunduh');
+      toast.success(format === 'pdf' ? t('File PDF berhasil diunduh') : t('File Excel berhasil diunduh'));
     } catch (e) {
-      toast.error(e.message || 'Gagal membuat file');
+      toast.error(e.message || t('Gagal membuat file'));
     } finally {
       setBusy('');
     }
