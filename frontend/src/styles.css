@@ -544,11 +544,13 @@ td .with-thumb { min-width: 220px; }
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 20;
     background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
-    box-shadow: 0 8px 28px rgba(31, 36, 48, 0.14); padding: 6px;
+    box-shadow: 0 8px 28px rgba(31, 36, 48, 0.14); padding: 8px 6px;
   }
-  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border-radius: 16px !important; text-decoration: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; border-radius: 10px; white-space: nowrap; }
-  .bottom-nav a.active { color: var(--navy); background: var(--gold-50); }
-  .bottom-nav a.active svg { color: var(--gold-600); }
+  /* yang aktif: kapsul kuning hanya di belakang ikon, teks di bawahnya, supaya tidak mepet */
+  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 2px; text-decoration: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+  .bottom-nav a svg { width: 46px; height: 30px; padding: 5px 13px; border-radius: 999px; box-sizing: border-box; transition: background 0.15s; }
+  .bottom-nav a.active { color: var(--navy); font-weight: 700; }
+  .bottom-nav a.active svg { color: var(--gold-600); background: var(--gold-100); }
 
   /* input 16px supaya iPhone tidak otomatis zoom */
   input, select, textarea { font-size: 16px; padding: 11px 12px; }
