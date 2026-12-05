@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { MOVEMENT_TYPES, todayWib } from './format.js';
+import { dateLocale, t } from './i18n.js';
 
 const GOLD = 'FFF2B705';
 const GOLD_RGB = [242, 183, 5];
@@ -22,7 +23,7 @@ function wibParts(iso) {
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(d);
-  const get = (t) => Number(p.find((x) => x.type === t).value);
+  const get = (k) => Number(p.find((x) => x.type === k).value);
   return { y: get('year'), m: get('month'), d: get('day'), h: get('hour'), min: get('minute') };
 }
 
@@ -39,11 +40,11 @@ function pdfDate(iso) {
 }
 
 function printedAt() {
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date()) + ' WIB';
+  return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date()) + ' WIB';
 }
 
-const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(n) || 0);
-const num = (n) => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+const rupiah = (n) => 'Rp ' + new Intl.NumberFormat(dateLocale()).format(Number(n) || 0);
+const num = (n) => new Intl.NumberFormat(dateLocale()).format(Number(n) || 0);
 
 /** Font bawaan PDF hanya mengenal huruf Latin: ganti tanda kutip miring dsb., buang emoji. */
 function pdfText(s) {
@@ -71,9 +72,9 @@ function download(blob, filename) {
 function styleSheet(ws, { title, info, columns, headerRow }) {
   const lastCol = columns.length;
   ws.mergeCells(1, 1, 1, lastCol);
-  const t = ws.getCell(1, 1);
-  t.value = title;
-  t.font = { bold: true, size: 14 };
+  const titleCell = ws.getCell(1, 1);
+  titleCell.value = title;
+  titleCell.font = { bold: true, size: 14 };
   info.forEach((line, i) => {
     ws.mergeCells(2 + i, 1, 2 + i, lastCol);
     const c = ws.getCell(2 + i, 1);
@@ -119,7 +120,7 @@ async function saveWorkbook(wb, filename) {
 
 function newWorkbook() {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Sistem Stok Unair Store';
+  wb.creator = t('Sistem Stok Unair Store');
   wb.created = new Date();
   return wb;
 }
@@ -167,35 +168,39 @@ function pdfTable(doc, startY, head, body, columnStyles, foot) {
       const h = doc.internal.pageSize.getHeight();
       doc.setFontSize(8);
       doc.setTextColor(150, 150, 150);
-      doc.text('Sistem Stok Unair Store', 14, h - 7);
-      doc.text(`Halaman ${doc.getCurrentPageInfo().pageNumber}`, w - 14, h - 7, { align: 'right' });
+      doc.text(pdfText(t('Sistem Stok Unair Store')), 14, h - 7);
+      doc.text(t('Halaman {n}', { n: doc.getCurrentPageInfo().pageNumber }), w - 14, h - 7, { align: 'right' });
     },
   });
 }
 
 // ---------------------------------------------------------------- Riwayat stok
 
-const typeLabel = (t) => MOVEMENT_TYPES[t]?.label || t;
+const typeLabel = (type) => (MOVEMENT_TYPES[type] ? t(MOVEMENT_TYPES[type].label) : type);
 
 export async function exportMovements(rows, format, filterInfo) {
-  const title = 'Laporan Riwayat Stok Unair Store';
-  const info = [`Dicetak: ${printedAt()}`, `Filter: ${filterInfo || 'semua transaksi'}`, `Jumlah transaksi: ${num(rows.length)}`];
-  const file = `riwayat-stok-${todayWib()}`;
+  const title = t('Laporan Riwayat Stok Unair Store');
+  const info = [
+    t('Dicetak: {d}', { d: printedAt() }),
+    t('Filter: {f}', { f: filterInfo || t('semua transaksi') }),
+    t('Jumlah transaksi: {n}', { n: num(rows.length) }),
+  ];
+  const file = `${t('riwayat-stok')}-${todayWib()}`;
 
   if (format === 'xlsx') {
     const columns = [
-      { header: 'Waktu (WIB)', width: 17, numFmt: 'dd/mm/yyyy hh:mm' },
-      { header: 'Kode', width: 11 },
-      { header: 'Nama barang', width: 34, wrap: true },
-      { header: 'Jenis', width: 19 },
-      { header: 'Jumlah', width: 9, align: 'right', numFmt: '#,##0' },
-      { header: 'Stok gudang setelah', width: 12, align: 'right', numFmt: '#,##0' },
-      { header: 'Stok display setelah', width: 12, align: 'right', numFmt: '#,##0' },
-      { header: 'Staff', width: 20 },
-      { header: 'Catatan', width: 40, wrap: true },
+      { header: t('Waktu (WIB)'), width: 17, numFmt: 'dd/mm/yyyy hh:mm' },
+      { header: t('Kode'), width: 11 },
+      { header: t('Nama barang'), width: 34, wrap: true },
+      { header: t('Jenis'), width: 19 },
+      { header: t('Jumlah'), width: 9, align: 'right', numFmt: '#,##0' },
+      { header: t('Stok gudang setelah'), width: 12, align: 'right', numFmt: '#,##0' },
+      { header: t('Stok display setelah'), width: 12, align: 'right', numFmt: '#,##0' },
+      { header: t('Staff'), width: 20 },
+      { header: t('Catatan'), width: 40, wrap: true },
     ];
     const wb = newWorkbook();
-    const ws = wb.addWorksheet('Riwayat stok');
+    const ws = wb.addWorksheet(t('Riwayat stok'));
     const headerRow = info.length + 3;
     styleSheet(ws, { title, info, columns, headerRow });
     addDataRows(
@@ -222,7 +227,7 @@ export async function exportMovements(rows, format, filterInfo) {
   pdfTable(
     doc,
     startY,
-    ['Waktu (WIB)', 'Kode', 'Nama barang', 'Jenis', 'Jumlah', 'Gudang', 'Display', 'Staff', 'Catatan'],
+    [t('Waktu (WIB)'), t('Kode'), t('Nama barang'), t('Jenis'), t('Jumlah'), t('Gudang'), t('Display'), t('Staff'), t('Catatan')],
     rows.map((m) => [
       pdfDate(m.createdAt),
       m.productSku,
@@ -237,12 +242,12 @@ export async function exportMovements(rows, format, filterInfo) {
     {
       0: { cellWidth: 27 },
       1: { cellWidth: 17 },
-      2: { cellWidth: 52 },
+      2: { cellWidth: 50 },
       3: { cellWidth: 30 },
-      4: { cellWidth: 15, halign: 'right' },
-      5: { cellWidth: 16, halign: 'right' },
-      6: { cellWidth: 16, halign: 'right' },
-      7: { cellWidth: 32 },
+      4: { cellWidth: 18, halign: 'right' },
+      5: { cellWidth: 21, halign: 'right' },
+      6: { cellWidth: 17, halign: 'right' },
+      7: { cellWidth: 30 },
       8: { cellWidth: 'auto' },
     }
   );
@@ -252,42 +257,46 @@ export async function exportMovements(rows, format, filterInfo) {
 // ---------------------------------------------------------------- Laporan stok barang
 
 function stockStatus(p) {
-  if (!p.active) return 'Nonaktif';
-  if (p.totalStock === 0) return 'Habis';
-  if (p.lowStock) return 'Menipis';
-  return 'Aman';
+  if (!p.active) return t('Nonaktif');
+  if (p.totalStock === 0) return t('Habis');
+  if (p.lowStock) return t('Menipis');
+  return t('Aman');
 }
 
 export async function exportStock(products, format, filterInfo) {
-  const title = 'Laporan Stok Barang Unair Store';
+  const title = t('Laporan Stok Barang Unair Store');
   const totals = products.reduce(
-    (t, p) => ({
-      gudang: t.gudang + p.stockGudang,
-      display: t.display + p.stockDisplay,
-      total: t.total + p.totalStock,
-      value: t.value + p.totalStock * Number(p.price || 0),
+    (acc, p) => ({
+      gudang: acc.gudang + p.stockGudang,
+      display: acc.display + p.stockDisplay,
+      total: acc.total + p.totalStock,
+      value: acc.value + p.totalStock * Number(p.price || 0),
     }),
     { gudang: 0, display: 0, total: 0, value: 0 }
   );
-  const info = [`Dicetak: ${printedAt()}`, `Filter: ${filterInfo || 'semua barang'}`, `Jumlah barang: ${num(products.length)}`];
-  const file = `laporan-stok-${todayWib()}`;
+  const info = [
+    t('Dicetak: {d}', { d: printedAt() }),
+    t('Filter: {f}', { f: filterInfo || t('semua barang') }),
+    t('Jumlah barang: {n}', { n: num(products.length) }),
+  ];
+  const file = `${t('laporan-stok')}-${todayWib()}`;
 
   if (format === 'xlsx') {
     const columns = [
-      { header: 'No', width: 5, align: 'right' },
-      { header: 'Kode', width: 11 },
-      { header: 'Nama barang', width: 36, wrap: true },
-      { header: 'Kategori', width: 17 },
-      { header: 'Harga jual', width: 14, align: 'right', numFmt: '"Rp"#,##0' },
-      { header: 'Stok gudang', width: 11, align: 'right', numFmt: '#,##0' },
-      { header: 'Stok display', width: 11, align: 'right', numFmt: '#,##0' },
-      { header: 'Total stok', width: 10, align: 'right', numFmt: '#,##0' },
-      { header: 'Batas menipis', width: 11, align: 'right', numFmt: '#,##0' },
-      { header: 'Nilai stok', width: 16, align: 'right', numFmt: '"Rp"#,##0' },
-      { header: 'Status', width: 11 },
+      { header: t('No'), width: 5, align: 'right' },
+      { header: t('Kode'), width: 11 },
+      { header: t('Nama barang'), width: 36, wrap: true },
+      { header: t('Kategori'), width: 17 },
+      { header: t('Harga jual'), width: 14, align: 'right', numFmt: '"Rp"#,##0' },
+      { header: t('Stok gudang'), width: 11, align: 'right', numFmt: '#,##0' },
+      { header: t('Stok display'), width: 11, align: 'right', numFmt: '#,##0' },
+      { header: t('Total stok'), width: 10, align: 'right', numFmt: '#,##0' },
+      { header: t('Batas menipis'), width: 11, align: 'right', numFmt: '#,##0' },
+      { header: t('Nilai stok'), width: 16, align: 'right', numFmt: '"Rp"#,##0' },
+      { header: t('Status'), width: 11 },
     ];
     const wb = newWorkbook();
-    const ws = wb.addWorksheet('Stok barang');
+    const ws = wb.addWorksheet(t('Stok barang'));
     const headerRow = info.length + 3;
     styleSheet(ws, { title, info, columns, headerRow });
     addDataRows(
@@ -310,7 +319,7 @@ export async function exportStock(products, format, filterInfo) {
     );
     // baris total
     const tr = ws.getRow(headerRow + 1 + products.length);
-    const totalCells = { 3: 'TOTAL', 6: totals.gudang, 7: totals.display, 8: totals.total, 10: totals.value };
+    const totalCells = { 3: t('TOTAL'), 6: totals.gudang, 7: totals.display, 8: totals.total, 10: totals.value };
     columns.forEach((col, i) => {
       const c = tr.getCell(i + 1);
       if (totalCells[i + 1] !== undefined) c.value = totalCells[i + 1];
@@ -328,7 +337,7 @@ export async function exportStock(products, format, filterInfo) {
   pdfTable(
     doc,
     startY,
-    ['No', 'Kode', 'Nama barang', 'Kategori', 'Harga', 'Gudang', 'Display', 'Total', 'Nilai stok', 'Status'],
+    [t('No'), t('Kode'), t('Nama barang'), t('Kategori'), t('Harga'), t('Gudang'), t('Display'), t('Total'), t('Nilai stok'), t('Status')],
     products.map((p, i) => [
       String(i + 1),
       p.sku,
@@ -347,13 +356,13 @@ export async function exportStock(products, format, filterInfo) {
       2: { cellWidth: 'auto' },
       3: { cellWidth: 30 },
       4: { cellWidth: 26, halign: 'right' },
-      5: { cellWidth: 16, halign: 'right' },
-      6: { cellWidth: 16, halign: 'right' },
+      5: { cellWidth: 21, halign: 'right' },
+      6: { cellWidth: 17, halign: 'right' },
       7: { cellWidth: 15, halign: 'right' },
       8: { cellWidth: 30, halign: 'right' },
       9: { cellWidth: 20 },
     },
-    ['', '', 'TOTAL', '', '', num(totals.gudang), num(totals.display), num(totals.total), rupiah(totals.value), '']
+    ['', '', t('TOTAL'), '', '', num(totals.gudang), num(totals.display), num(totals.total), rupiah(totals.value), '']
   );
   doc.save(`${file}.pdf`);
 }
