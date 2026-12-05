@@ -360,6 +360,7 @@ export const EN = {
   "Pilih semua": "Select all",
   "Scan": "Scan",
   "Scan barang": "Scan item",
+  "Transaksi tersimpan": "Transaction saved",
   "Scan barcode pabrik": "Scan manufacturer barcode",
   "Tempel label di rak atau barang, lalu scan di menu Catat Stok.": "Stick labels on shelves or items, then scan them in Record Stock.",
   "mis. 8991234567890": "e.g. 8991234567890",

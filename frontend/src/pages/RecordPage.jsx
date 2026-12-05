@@ -8,6 +8,7 @@ import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import Icon from '../components/Icon.jsx';
 import ScanDialog from '../components/ScanDialog.jsx';
+import SuccessDialog from '../components/SuccessDialog.jsx';
 import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
@@ -50,10 +51,13 @@ export default function RecordPage() {
 
   const visibleProducts = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
-    );
+    const list = q
+      ? products.filter(
+          (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+        )
+      : products;
+    // barang yang masih ada stoknya ditaruh paling atas
+    return [...list].sort((a, b) => (b.totalStock > 0) - (a.totalStock > 0) || a.name.localeCompare(b.name));
   }, [products, filter, productId]);
 
   const types = Object.entries(MOVEMENT_TYPES).filter(([, t]) => !t.admin || isAdmin);
@@ -139,9 +143,16 @@ export default function RecordPage() {
       };
       const saved = await api('/api/movements', { method: 'POST', body });
       setLastSaved(saved);
-      toast.success(t('{type}: {name} tersimpan', { type: t(MOVEMENT_TYPES[saved.type].label), name: saved.productName }));
+      // kosongkan form supaya siap untuk catatan berikutnya
+      setProductId('');
+      setFilter('');
+      setType('MASUK');
       setQty('');
       setNote('');
+      setCountGudang('');
+      setCountDisplay('');
+      setErrors({});
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       await loadProducts();
     } catch (err) {
       setError(err.message);
@@ -160,15 +171,6 @@ export default function RecordPage() {
         </div>
       </div>
 
-      {lastSaved && (
-        <div className="alert success">
-          {t('Tersimpan')}: <MovementBadge type={lastSaved.type} /> {lastSaved.productName}, {fmtNumber(lastSaved.quantity)} pcs.{' '}
-          {t('Stok sekarang')}: {t('gudang')} <strong>{lastSaved.gudangAfter}</strong>, {t('display')} <strong>{lastSaved.displayAfter}</strong>.{' '}
-          <Link to="/riwayat" className="link">
-            {t('Lihat riwayat')}
-          </Link>
-        </div>
-      )}
       {error && <div className="alert error">{error}</div>}
 
       <form className="card form" onSubmit={submit} noValidate>
@@ -222,13 +224,21 @@ export default function RecordPage() {
               <div className="picker-list" role="listbox" aria-label={t('Daftar barang')}>
                 {visibleProducts.length === 0 && <p className="muted small">{t('Barang tidak ditemukan.')}</p>}
                 {visibleProducts.map((p) => (
-                  <button type="button" key={p.id} className="picker-item" onClick={() => pickProduct(p.id)}>
+                  <button
+                    type="button"
+                    key={p.id}
+                    className={`picker-item ${p.totalStock > 0 ? 'has-stock' : 'no-stock'}`}
+                    onClick={() => pickProduct(p.id)}
+                  >
                     <ProductImage url={p.imageUrl} alt="" />
-                    <span>
+                    <span className="picker-text">
                       <strong>{p.name}</strong>
                       <small>
                         {p.sku}, {t('gudang')} {p.stockGudang}, {t('display')} {p.stockDisplay}
                       </small>
+                    </span>
+                    <span className={`stock-tag ${p.totalStock > 0 ? 'on' : ''}`}>
+                      {p.totalStock > 0 ? fmtNumber(p.totalStock) : t('Habis')}
                     </span>
                   </button>
                 ))}
@@ -324,6 +334,30 @@ export default function RecordPage() {
         </SubmitButton>
       </form>
       {scanning && <ScanDialog onResult={handleCode} onClose={() => setScanning(false)} />}
+      {lastSaved && (
+        <SuccessDialog title={t('Transaksi tersimpan')} onClose={() => setLastSaved(null)}>
+          <p>
+            <strong>{lastSaved.productName}</strong> ({lastSaved.productSku})
+          </p>
+          <dl className="success-detail">
+            <dt>{t('Jenis')}</dt>
+            <dd>{t(MOVEMENT_TYPES[lastSaved.type].label)}</dd>
+            {lastSaved.type !== 'STOK_OPNAME' && (
+              <>
+                <dt>{t('Jumlah')}</dt>
+                <dd>{fmtNumber(lastSaved.quantity)} pcs</dd>
+              </>
+            )}
+            <dt>{t('Stok gudang')}</dt>
+            <dd>{fmtNumber(lastSaved.gudangAfter)}</dd>
+            <dt>{t('Stok display')}</dt>
+            <dd>{fmtNumber(lastSaved.displayAfter)}</dd>
+          </dl>
+          <Link to="/riwayat" className="link small">
+            {t('Lihat riwayat')}
+          </Link>
+        </SuccessDialog>
+      )}
     </>
   );
 }

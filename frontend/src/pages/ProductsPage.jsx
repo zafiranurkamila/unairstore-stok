@@ -114,7 +114,9 @@ export default function ProductsPage() {
     if (category && p.category !== category) return false;
     if (status && statusOf(p) !== status) return false;
     return true;
-  });
+  })
+    // barang yang masih ada stoknya ditaruh paling atas
+    .sort((a, b) => (b.totalStock > 0) - (a.totalStock > 0) || a.name.localeCompare(b.name));
 
   async function toggleActive(p) {
     try {
