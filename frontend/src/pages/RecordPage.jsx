@@ -5,6 +5,8 @@ import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
 import { MOVEMENT_TYPES, fmtNumber, previewStock } from '../format.js';
 import MovementBadge from '../components/MovementBadge.jsx';
+import ProductImage from '../components/ProductImage.jsx';
+import Icon from '../components/Icon.jsx';
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
 export default function RecordPage() {
@@ -46,7 +48,7 @@ export default function RecordPage() {
     const q = filter.trim().toLowerCase();
     if (!q) return products;
     return products.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || String(p.id) === String(productId)
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
     );
   }, [products, filter, productId]);
 
@@ -78,6 +80,12 @@ export default function RecordPage() {
       }
     }
     return e;
+  }
+
+  function pickProduct(id) {
+    setProductId(id === '' ? '' : String(id));
+    clearError(setErrors, 'product');
+    clearError(setErrors, 'qty');
   }
 
   function changeType(key) {
@@ -154,29 +162,47 @@ export default function RecordPage() {
 
         <div className={`field ${errors.product ? 'invalid' : ''}`}>
           <span className="label">2. Pilih barang</span>
-          <input
-            placeholder="Ketik untuk mencari nama atau kode…"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            aria-label="Cari barang"
-          />
-          <select
-            value={productId}
-            onChange={(e) => {
-              setProductId(e.target.value);
-              clearError(setErrors, 'product');
-              clearError(setErrors, 'qty');
-            }}
-            aria-label="Barang"
-            aria-invalid={Boolean(errors.product)}
-          >
-            <option value="">— pilih barang ({visibleProducts.length}) —</option>
-            {visibleProducts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.sku} — {p.name} (gudang {p.stockGudang}, display {p.stockDisplay})
-              </option>
-            ))}
-          </select>
+          {product ? (
+            <div className="picked">
+              <ProductImage url={product.imageUrl} alt={product.name} className="thumb lg" />
+              <div>
+                <strong>{product.name}</strong>
+                <small className="block">
+                  {product.sku} · gudang {product.stockGudang} · display {product.stockDisplay}
+                </small>
+              </div>
+              <button type="button" className="btn small" onClick={() => pickProduct('')}>
+                Ganti
+              </button>
+            </div>
+          ) : (
+            <>
+              <label className="search">
+                <Icon name="search" size={18} />
+                <input
+                  placeholder="Ketik nama atau kode barang…"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  aria-label="Cari barang"
+                  aria-invalid={Boolean(errors.product)}
+                />
+              </label>
+              <div className="picker-list" role="listbox" aria-label="Daftar barang">
+                {visibleProducts.length === 0 && <p className="muted small">Barang tidak ditemukan.</p>}
+                {visibleProducts.map((p) => (
+                  <button type="button" key={p.id} className="picker-item" onClick={() => pickProduct(p.id)}>
+                    <ProductImage url={p.imageUrl} alt="" />
+                    <span>
+                      <strong>{p.name}</strong>
+                      <small>
+                        {p.sku} · G {p.stockGudang} · D {p.stockDisplay}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <FieldError msg={errors.product} />
         </div>
 

@@ -8,27 +8,56 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: 'home', end: true },
   { to: '/catat', label: 'Catat Stok', icon: 'plus' },
   { to: '/barang', label: 'Barang', icon: 'box' },
-  { to: '/riwayat', label: 'Riwayat', icon: 'list' },
+  { to: '/riwayat', label: 'Riwayat', icon: 'clock' },
   { to: '/staff', label: 'Staff', icon: 'users', admin: true },
 ];
+
+function greeting() {
+  const h = Number(
+    new Intl.DateTimeFormat('id-ID', { hour: 'numeric', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date())
+  );
+  if (h < 11) return 'Selamat pagi';
+  if (h < 15) return 'Selamat siang';
+  if (h < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+function today() {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date());
+}
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true">
+        <Icon name="box" size={22} />
+      </span>
+      <div>
+        <strong>Unair Store</strong>
+        <small>Sistem stok barang</small>
+      </div>
+    </div>
+  );
+}
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
+  const initial = user.fullName.charAt(0).toUpperCase();
+  const roleLabel = user.role === 'ADMIN' ? 'Admin' : 'Staff';
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Icon name="box" />
-          </span>
-          <div>
-            <strong>Stok Unair Store</strong>
-            <small>Sistem informasi stok</small>
-          </div>
-        </div>
+        <Brand />
+        <div className="nav-label">Menu</div>
         <nav className="side-nav">
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end}>
@@ -39,33 +68,47 @@ export default function Layout() {
         </nav>
         <div className="side-user">
           <NavLink to="/akun" className="user-chip">
-            <span className="avatar">{user.fullName.charAt(0).toUpperCase()}</span>
+            <span className="avatar">{initial}</span>
             <span>
               <strong>{user.fullName}</strong>
-              <small>{user.role === 'ADMIN' ? 'Admin' : 'Staff'}</small>
+              <small>{roleLabel}</small>
             </span>
           </NavLink>
-          <button className="btn ghost small" onClick={() => setConfirmLogout(true)}>
-            Keluar
+          <button className="logout-btn" onClick={() => setConfirmLogout(true)} aria-label="Keluar" title="Keluar">
+            <Icon name="logout" size={18} />
           </button>
         </div>
       </aside>
 
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Icon name="box" />
-          </span>
-          <strong>Stok Unair Store</strong>
-        </div>
+        <Brand />
         <NavLink to="/akun" className="avatar" aria-label="Akun saya">
-          {user.fullName.charAt(0).toUpperCase()}
+          {initial}
         </NavLink>
       </header>
 
-      <main className="content">
-        <Outlet />
-      </main>
+      <div className="main">
+        <header className="header">
+          <div className="header-greet">
+            <strong>
+              {greeting()}, {user.fullName.split(' ')[0]}
+            </strong>
+            <small>{today()}</small>
+          </div>
+          <div className="header-right">
+            <NavLink to="/akun" className="user-chip">
+              <span className="avatar">{initial}</span>
+              <span>
+                <strong>{user.fullName}</strong>
+                <small>{roleLabel}</small>
+              </span>
+            </NavLink>
+          </div>
+        </header>
+        <main className="content">
+          <Outlet />
+        </main>
+      </div>
 
       <nav className="bottom-nav">
         {items.map((n) => (

@@ -121,7 +121,7 @@ public class StockService {
 
         return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
                 gudang, display, m.getNote(), p.getId(), p.getSku(), p.getName(),
-                current.id(), current.fullName());
+                p.getImageUrl(), current.id(), current.fullName());
     }
 
     @Transactional(readOnly = true)

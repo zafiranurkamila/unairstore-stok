@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { MOVEMENT_TYPES, fmtDateTime, fmtNumber, todayWib } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
+import ProductImage from '../components/ProductImage.jsx';
 
 const PAGE_SIZE = 25;
 
@@ -198,8 +199,13 @@ export default function HistoryPage() {
                   <tr key={m.id}>
                     <td className="nowrap">{fmtDateTime(m.createdAt)}</td>
                     <td>
-                      <strong>{m.productName}</strong>
-                      <small className="muted block mono">{m.productSku}</small>
+                      <div className="with-thumb">
+                        <ProductImage url={m.productImageUrl} alt="" className="thumb sm" />
+                        <div>
+                          <strong>{m.productName}</strong>
+                          <small className="muted block mono">{m.productSku}</small>
+                        </div>
+                      </div>
                     </td>
                     <td>
                       <MovementBadge type={m.type} />

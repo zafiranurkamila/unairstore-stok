@@ -76,11 +76,11 @@ public final class Dtos {
 
     public record ProductResponse(Long id, String sku, String name, String category, BigDecimal price,
                                   int minStock, int stockGudang, int stockDisplay, int totalStock,
-                                  boolean lowStock, boolean active, OffsetDateTime updatedAt) {
+                                  boolean lowStock, boolean active, String imageUrl, OffsetDateTime updatedAt) {
         public static ProductResponse from(Product p) {
             return new ProductResponse(p.getId(), p.getSku(), p.getName(), p.getCategory(), p.getPrice(),
                     p.getMinStock(), p.getStockGudang(), p.getStockDisplay(), p.getTotalStock(),
-                    p.isLowStock(), p.isActive(), p.getUpdatedAt());
+                    p.isLowStock(), p.isActive(), p.getImageUrl(), p.getUpdatedAt());
         }
     }
 
@@ -101,11 +101,12 @@ public final class Dtos {
     public record MovementResponse(Long id, OffsetDateTime createdAt, MovementType type, int quantity,
                                    int gudangAfter, int displayAfter, String note,
                                    Long productId, String productSku, String productName,
-                                   Long userId, String userName) {
+                                   String productImageUrl, Long userId, String userName) {
         public static MovementResponse from(StockMovement m) {
             return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
                     m.getGudangAfter(), m.getDisplayAfter(), m.getNote(),
                     m.getProduct().getId(), m.getProduct().getSku(), m.getProduct().getName(),
+                    m.getProduct().getImageUrl(),
                     m.getUser().getId(), m.getUser().getFullName());
         }
     }

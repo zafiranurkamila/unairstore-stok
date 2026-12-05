@@ -113,7 +113,7 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
         v.username = 'Username 3–50 karakter, hanya huruf, angka, titik, atau underscore';
       if (!f.password) v.password = 'Password awal wajib diisi';
     }
-    if (f.password && f.password.length < 6) v.password = `Password minimal 6 karakter (baru ${f.password.length})`;
+    if (f.password && f.password.length < 6) v.password = 'Password minimal 6 karakter';
     return v;
   }
 

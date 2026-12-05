@@ -4,6 +4,8 @@ import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 
+const LOGIN_PHOTOS = ['TMB-004', 'APP-002', 'ACC-011', 'CAP-002', 'TMB-013', 'ESN-002'];
+
 function checkUsername(v) {
   const s = v.trim();
   if (!s) return 'Username wajib diisi';
@@ -14,7 +16,7 @@ function checkUsername(v) {
 
 function checkPassword(v) {
   if (!v) return 'Password wajib diisi';
-  if (v.length < 6) return `Password minimal 6 karakter (baru ${v.length})`;
+  if (v.length < 6) return 'Password minimal 6 karakter';
   return undefined;
 }
 
@@ -52,13 +54,33 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
+      <aside className="login-side">
+        <div>
+          <h2>Catat stok gudang dan display tanpa kertas.</h2>
+          <p>Setiap barang masuk, pindah ke display, dan terjual tercatat rapi lengkap dengan siapa yang mencatat.</p>
+        </div>
+        <div className="login-photos" aria-hidden="true">
+          {LOGIN_PHOTOS.map((sku) => (
+            <img key={sku} src={`/products/${sku}.jpg`} alt="" />
+          ))}
+        </div>
+        <small>Unair Store · Universitas Airlangga</small>
+      </aside>
+
+      <div className="login-main">
       <form className="login-card" onSubmit={submit} noValidate>
         <div className="login-brand">
-          <span className="brand-mark big" aria-hidden="true">
-            <Icon name="box" size={28} />
-          </span>
-          <h1>Stok Unair Store</h1>
-          <p>Masuk untuk mencatat dan memantau stok barang.</p>
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              <Icon name="box" size={22} />
+            </span>
+            <div>
+              <strong>Unair Store</strong>
+              <small>Sistem stok barang</small>
+            </div>
+          </div>
+          <h1>Masuk ke akun</h1>
+          <p>Gunakan username dan password yang diberikan admin.</p>
         </div>
 
         {error && <div className="alert error">{error}</div>}
@@ -102,6 +124,7 @@ export default function LoginPage() {
           Masuk
         </SubmitButton>
       </form>
+      </div>
     </div>
   );
 }

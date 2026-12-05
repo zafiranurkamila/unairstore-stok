@@ -37,6 +37,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.BAD_REQUEST, "Format data tidak valid");
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleTooBig(Exception ex) {
+        return body(HttpStatus.BAD_REQUEST, "Ukuran foto terlalu besar (maksimal 2 MB)");
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, String>> handleDenied(AccessDeniedException ex) {
         return body(HttpStatus.FORBIDDEN, "Kamu tidak punya akses untuk aksi ini");

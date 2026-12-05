@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useAuth } from '../auth.jsx';
 import { fmtDateTime, fmtNumber, fmtRupiah } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
+import ProductImage from '../components/ProductImage.jsx';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -19,7 +18,7 @@ export default function DashboardPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Halo, {user.fullName.split(' ')[0]}</h1>
+          <h1>Dashboard</h1>
           <p className="muted">Ringkasan stok Unair Store hari ini.</p>
         </div>
         <Link to="/catat" className="btn primary">
@@ -33,7 +32,7 @@ export default function DashboardPage() {
       {data && (
         <>
           <section className="stats">
-            <Stat label="Stok di gudang" value={fmtNumber(data.totalGudang)} unit="pcs" />
+            <Stat label="Stok di gudang" value={fmtNumber(data.totalGudang)} unit="pcs" tone="highlight" />
             <Stat label="Stok di display" value={fmtNumber(data.totalDisplay)} unit="pcs" />
             <Stat label="Jenis barang aktif" value={fmtNumber(data.productCount)} />
             <Stat
@@ -66,11 +65,14 @@ export default function DashboardPage() {
                 <ul className="rows">
                   {data.lowStock.map((p) => (
                     <li key={p.id}>
-                      <div>
+                      <div className="with-thumb">
+                        <ProductImage url={p.imageUrl} alt={p.name} />
+                        <div>
                         <strong>{p.name}</strong>
                         <small className="muted">
                           {p.sku} · minimum {p.minStock}
                         </small>
+                        </div>
                       </div>
                       <div className="right">
                         <span className={`pill ${p.totalStock === 0 ? 'danger' : 'warn'}`}>{p.totalStock} tersisa</span>
@@ -99,11 +101,14 @@ export default function DashboardPage() {
                 <ul className="rows">
                   {data.recentMovements.map((m) => (
                     <li key={m.id}>
-                      <div>
+                      <div className="with-thumb">
+                        <ProductImage url={m.productImageUrl} alt={m.productName} />
+                        <div>
                         <strong>{m.productName}</strong>
                         <small className="muted">
                           {m.userName} · {fmtDateTime(m.createdAt)}
                         </small>
+                        </div>
                       </div>
                       <div className="right">
                         <MovementBadge type={m.type} />

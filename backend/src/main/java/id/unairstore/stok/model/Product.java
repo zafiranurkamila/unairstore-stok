@@ -37,6 +37,10 @@ public class Product {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Alamat foto: "/products/SKU.jpg" (bawaan katalog) atau "/api/products/{id}/image?v=..." (hasil upload). */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -79,6 +83,8 @@ public class Product {
     public void setStockDisplay(int stockDisplay) { this.stockDisplay = stockDisplay; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
 }

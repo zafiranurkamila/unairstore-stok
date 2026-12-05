@@ -25,6 +25,7 @@ create table if not exists products (
     stock_gudang  integer       not null default 0 check (stock_gudang >= 0),
     stock_display integer       not null default 0 check (stock_display >= 0),
     active        boolean       not null default true,
+    image_url     varchar(500),
     created_at    timestamptz   not null default now(),
     updated_at    timestamptz   not null default now()
 );
@@ -50,6 +51,15 @@ create index if not exists idx_movements_created on stock_movements(created_at d
 
 -- Tabel hanya diakses lewat backend Spring Boot (role postgres).
 -- RLS diaktifkan tanpa policy supaya API publik Supabase tidak bisa membaca/mengubah data.
+-- Foto barang hasil upload admin (foto bawaan katalog ada di frontend/public/products)
+create table if not exists product_images (
+    product_id   bigint primary key references products(id) on delete cascade,
+    content_type varchar(50) not null,
+    data         bytea       not null,
+    updated_at   timestamptz not null default now()
+);
+
 alter table app_users       enable row level security;
 alter table products        enable row level security;
 alter table stock_movements enable row level security;
+alter table product_images  enable row level security;

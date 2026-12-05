@@ -97,3 +97,6 @@ insert into products (sku, name, category, price, min_stock) values
 ('PRM-007', 'Cardholder Flip', 'Premium Items', 110000, 3),
 ('PRM-008', 'Cardholder Slim', 'Premium Items', 100000, 3)
 on conflict (sku) do nothing;
+
+-- Foto bawaan katalog (file ada di frontend/public/products/SKU.jpg)
+update products set image_url = '/products/' || sku || '.jpg' where image_url is null;

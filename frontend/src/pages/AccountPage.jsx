@@ -33,7 +33,7 @@ export default function AccountPage() {
     const v = {};
     if (!f.oldPassword) v.oldPassword = 'Password lama wajib diisi';
     if (!f.newPassword) v.newPassword = 'Password baru wajib diisi';
-    else if (f.newPassword.length < 6) v.newPassword = `Password baru minimal 6 karakter (baru ${f.newPassword.length})`;
+    else if (f.newPassword.length < 6) v.newPassword = 'Password baru minimal 6 karakter';
     else if (f.newPassword === f.oldPassword) v.newPassword = 'Password baru harus berbeda dari password lama';
     if (!f.confirm) v.confirm = 'Ulangi password baru';
     else if (f.confirm !== f.newPassword) v.confirm = 'Konfirmasi password tidak sama';

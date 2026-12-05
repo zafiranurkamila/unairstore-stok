@@ -35,8 +35,9 @@ export async function api(path, { method = 'GET', body, params } = {}) {
     if (s) url += '?' + s;
   }
 
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers.Authorization = 'Bearer ' + token;
 
@@ -45,7 +46,7 @@ export async function api(path, { method = 'GET', body, params } = {}) {
     res = await fetch(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error('Koneksi bermasalah. Periksa internet kamu, lalu coba lagi.');
@@ -66,4 +67,11 @@ export async function api(path, { method = 'GET', body, params } = {}) {
     throw new Error((data && data.message) || fallback);
   }
   return data;
+}
+
+/** Alamat foto barang: foto upload dilayani backend, foto katalog dari folder public frontend. */
+export function imgSrc(url) {
+  if (!url) return null;
+  if (url.startsWith('/api/')) return BASE + url;
+  return url;
 }
