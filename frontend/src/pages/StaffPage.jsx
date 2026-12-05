@@ -111,14 +111,10 @@ export default function StaffPage() {
             Akun untuk <strong>{created.fullName}</strong> sudah bisa dipakai.
           </p>
           <dl className="success-detail">
-            <div>
-              <dt>Username</dt>
-              <dd>{created.username}</dd>
-            </div>
-            <div>
-              <dt>Peran</dt>
-              <dd>{created.role === 'ADMIN' ? 'Admin' : 'Staff'}</dd>
-            </div>
+            <dt>Username</dt>
+            <dd>{created.username}</dd>
+            <dt>Peran</dt>
+            <dd>{created.role === 'ADMIN' ? 'Admin' : 'Staff'}</dd>
           </dl>
           <p className="muted small">Berikan username dan password awal ke staff, lalu minta mereka mengganti password di menu Akun.</p>
         </SuccessDialog>

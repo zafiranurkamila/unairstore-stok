@@ -9,6 +9,7 @@ import ProductImage from '../components/ProductImage.jsx';
 import { FieldError, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import { useToast } from '../toast.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import ExportButtons from '../components/ExportButtons.jsx';
 
 function useIsPhone() {
   const query = '(max-width: 760px)';
@@ -113,6 +114,15 @@ export default function ProductsPage() {
 
   const activeFilters = (category ? 1 : 0) + (status ? 1 : 0);
 
+  async function runExport(format) {
+    const parts = [];
+    if (category) parts.push(`kategori ${category}`);
+    if (status) parts.push(`status ${STATUS.find((s) => s.key === status).label.toLowerCase()}`);
+    if (q) parts.push(`pencarian "${query.trim()}"`);
+    const { exportStock } = await import('../reports.js');
+    await exportStock(filtered, format, parts.join(', '));
+  }
+
   return (
     <>
       <div className="page-head">
@@ -120,11 +130,14 @@ export default function ProductsPage() {
           <h1>Daftar barang</h1>
           <p className="muted">Stok terkini di gudang dan display.</p>
         </div>
-        {isAdmin && (
-          <button className="btn primary" onClick={() => setEditing('new')}>
-            <Icon name="plus" size={18} /> Tambah barang
-          </button>
-        )}
+        <div className="head-actions">
+          <ExportButtons run={runExport} disabled={loading || filtered.length === 0} />
+          {isAdmin && (
+            <button className="btn primary" onClick={() => setEditing('new')}>
+              <Icon name="plus" size={18} /> Tambah barang
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="alert error">{error}</div>}

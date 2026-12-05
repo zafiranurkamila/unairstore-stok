@@ -6,6 +6,7 @@ import { MOVEMENT_TYPES, fmtDateTime, fmtNumber, todayWib } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
+import ExportButtons from '../components/ExportButtons.jsx';
 
 const PAGE_SIZE = 25;
 
@@ -24,7 +25,6 @@ export default function HistoryPage() {
   const [products, setProducts] = useState([]);
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
-  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     api('/api/products', { params: { includeInactive: true } }).then(setProducts).catch(() => {});
@@ -48,40 +48,22 @@ export default function HistoryPage() {
     setFilters({ ...filters, from: todayWib(-days), to: todayWib() });
   }
 
-  async function exportCsv() {
-    setExporting(true);
-    try {
-      const rows = await api('/api/movements/export', { params: filters });
-      const header = ['Waktu', 'Kode', 'Nama barang', 'Jenis', 'Jumlah', 'Stok gudang setelah', 'Stok display setelah', 'Staff', 'Catatan'];
-      const lines = rows.map((m) =>
-        [
-          fmtDateTime(m.createdAt),
-          m.productSku,
-          m.productName,
-          MOVEMENT_TYPES[m.type]?.label || m.type,
-          m.quantity,
-          m.gudangAfter,
-          m.displayAfter,
-          m.userName,
-          m.note || '',
-        ]
-          .map(csvCell)
-          .join(';')
-      );
-      // BOM + pemisah titik koma supaya langsung rapi di Excel berbahasa Indonesia
-      const csv = '﻿' + [header.join(';'), ...lines].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `riwayat-stok-${todayWib()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setExporting(false);
-    }
+  function describeFilters() {
+    const parts = [];
+    const prod = products.find((p) => String(p.id) === String(filters.productId));
+    if (prod) parts.push(`barang ${prod.name}`);
+    if (filters.type) parts.push(`jenis ${MOVEMENT_TYPES[filters.type]?.label}`);
+    const u = users.find((x) => String(x.id) === String(filters.userId));
+    if (u) parts.push(`staff ${u.fullName}`);
+    if (filters.from || filters.to) parts.push(`tanggal ${filters.from || 'awal'} sampai ${filters.to || 'hari ini'}`);
+    return parts.join(', ');
+  }
+
+  async function runExport(format) {
+    const rows = await api('/api/movements/export', { params: filters });
+    if (rows.length === 0) throw new Error('Tidak ada transaksi untuk diexport');
+    const { exportMovements } = await import('../reports.js');
+    await exportMovements(rows, format, describeFilters());
   }
 
   return (
@@ -91,9 +73,7 @@ export default function HistoryPage() {
           <h1>Riwayat stok</h1>
           <p className="muted">Semua perubahan stok beserta siapa yang mencatat.</p>
         </div>
-        <button className="btn" onClick={exportCsv} disabled={exporting}>
-          <Icon name="download" size={18} /> {exporting ? 'Menyiapkan…' : 'Export Excel (CSV)'}
-        </button>
+        <ExportButtons run={runExport} />
       </div>
 
       {error && <div className="alert error">{error}</div>}
