@@ -231,9 +231,11 @@ function ProductForm({ product, categories, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // validasi langsung saat mengetik
   const set = (k) => (e) => {
-    setForm({ ...form, [k]: e.target.value });
-    clearError(setErrors, k);
+    const next = { ...form, [k]: e.target.value };
+    setForm(next);
+    setErrors((x) => ({ ...x, [k]: validateProduct(next)[k] }));
   };
   const cls = (k) => `field ${errors[k] ? 'invalid' : ''}`;
 

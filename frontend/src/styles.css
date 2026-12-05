@@ -195,9 +195,9 @@ input:disabled, select:disabled { background: #f2f4f7; color: var(--muted); }
 .field.invalid input:focus, .field.invalid select:focus, input.invalid:focus { outline-color: rgba(180, 35, 24, 0.3); }
 .field .hint { color: var(--muted); font-size: 0.8rem; }
 .password-wrap { position: relative; display: flex; align-items: center; }
-.password-wrap input { padding-right: 70px; }
-.password-toggle { position: absolute; right: 6px; border: 0; background: transparent; color: var(--navy-600); font-weight: 600; font-size: 0.82rem; cursor: pointer; padding: 6px 8px; border-radius: 6px; }
-.password-toggle:hover { background: var(--bg); }
+.password-wrap input { padding-right: 46px; }
+.password-toggle { position: absolute; right: 4px; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 7px; border-radius: 7px; display: grid; place-items: center; }
+.password-toggle:hover { background: var(--bg); color: var(--navy); }
 
 /* ---------- Loading ---------- */
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; display: inline-block; animation: spin 0.7s linear infinite; flex: none; }

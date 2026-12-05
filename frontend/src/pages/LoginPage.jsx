@@ -2,32 +2,35 @@ import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
-import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
+import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
+
+function checkUsername(v) {
+  const s = v.trim();
+  if (!s) return 'Username wajib diisi';
+  if (/\s/.test(s)) return 'Username tidak boleh mengandung spasi';
+  if (s.length < 3) return 'Username minimal 3 karakter';
+  return undefined;
+}
+
+function checkPassword(v) {
+  if (!v) return 'Password wajib diisi';
+  if (v.length < 6) return `Password minimal 6 karakter (baru ${v.length})`;
+  return undefined;
+}
 
 export default function LoginPage() {
   const { login } = useAuth();
   const toast = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  function validate() {
-    const e = {};
-    if (!username.trim()) e.username = 'Username wajib diisi';
-    else if (/\s/.test(username.trim())) e.username = 'Username tidak boleh mengandung spasi';
-    else if (username.trim().length < 3) e.username = 'Username minimal 3 karakter';
-    if (!password) e.password = 'Password wajib diisi';
-    else if (password.length < 6) e.password = 'Password minimal 6 karakter';
-    return e;
-  }
-
   async function submit(ev) {
     ev.preventDefault();
     setError('');
-    const e = validate();
+    const e = { username: checkUsername(username), password: checkPassword(password) };
     setErrors(e);
     if (hasErrors(e)) return;
 
@@ -65,8 +68,11 @@ export default function LoginPage() {
           <input
             value={username}
             onChange={(e) => {
-              setUsername(e.target.value);
-              clearError(setErrors, 'username');
+              const v = e.target.value;
+              setUsername(v);
+              setError('');
+              // peringatan langsung muncul saat mengetik
+              setErrors((x) => ({ ...x, username: checkUsername(v) }));
             }}
             autoComplete="username"
             autoCapitalize="none"
@@ -79,26 +85,16 @@ export default function LoginPage() {
 
         <label className={`field ${errors.password ? 'invalid' : ''}`}>
           <span>Password</span>
-          <div className="password-wrap">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                clearError(setErrors, 'password');
-              }}
-              autoComplete="current-password"
-              aria-invalid={Boolean(errors.password)}
-            />
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() => setShowPassword((s) => !s)}
-              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-            >
-              {showPassword ? 'Sembunyi' : 'Lihat'}
-            </button>
-          </div>
+          <PasswordInput
+            value={password}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPassword(v);
+              setError('');
+              setErrors((x) => ({ ...x, password: checkPassword(v) }));
+            }}
+            invalid={Boolean(errors.password)}
+          />
           <FieldError msg={errors.password} />
         </label>
 

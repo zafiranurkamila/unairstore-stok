@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
-import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
+import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
 export default function AccountPage() {
@@ -14,20 +14,29 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
+  // validasi langsung saat mengetik: kolom yang sudah disentuh dicek ulang
   const set = (k) => (e) => {
-    setForm({ ...form, [k]: e.target.value });
-    clearError(setErrors, k);
+    const next = { ...form, [k]: e.target.value };
+    setForm(next);
+    setError('');
+    const v = validate(next);
+    setErrors((x) => {
+      const out = { ...x, [k]: v[k] };
+      if (k !== 'confirm' && next.confirm) out.confirm = v.confirm;
+      if (k === 'oldPassword' && next.newPassword) out.newPassword = v.newPassword;
+      return out;
+    });
   };
   const cls = (k) => `field ${errors[k] ? 'invalid' : ''}`;
 
-  function validate() {
+  function validate(f = form) {
     const v = {};
-    if (!form.oldPassword) v.oldPassword = 'Password lama wajib diisi';
-    if (!form.newPassword) v.newPassword = 'Password baru wajib diisi';
-    else if (form.newPassword.length < 6) v.newPassword = 'Password baru minimal 6 karakter';
-    else if (form.newPassword === form.oldPassword) v.newPassword = 'Password baru harus berbeda dari password lama';
-    if (!form.confirm) v.confirm = 'Ulangi password baru';
-    else if (form.confirm !== form.newPassword) v.confirm = 'Konfirmasi password tidak sama';
+    if (!f.oldPassword) v.oldPassword = 'Password lama wajib diisi';
+    if (!f.newPassword) v.newPassword = 'Password baru wajib diisi';
+    else if (f.newPassword.length < 6) v.newPassword = `Password baru minimal 6 karakter (baru ${f.newPassword.length})`;
+    else if (f.newPassword === f.oldPassword) v.newPassword = 'Password baru harus berbeda dari password lama';
+    if (!f.confirm) v.confirm = 'Ulangi password baru';
+    else if (f.confirm !== f.newPassword) v.confirm = 'Konfirmasi password tidak sama';
     return v;
   }
 
@@ -83,17 +92,22 @@ export default function AccountPage() {
         {error && <div className="alert error">{error}</div>}
         <label className={cls('oldPassword')}>
           <span>Password lama</span>
-          <input type="password" value={form.oldPassword} onChange={set('oldPassword')} autoComplete="current-password" />
+          <PasswordInput value={form.oldPassword} onChange={set('oldPassword')} invalid={Boolean(errors.oldPassword)} />
           <FieldError msg={errors.oldPassword} />
         </label>
         <label className={cls('newPassword')}>
           <span>Password baru</span>
-          <input type="password" value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" />
+          <PasswordInput
+            value={form.newPassword}
+            onChange={set('newPassword')}
+            autoComplete="new-password"
+            invalid={Boolean(errors.newPassword)}
+          />
           {errors.newPassword ? <FieldError msg={errors.newPassword} /> : <small className="hint">Minimal 6 karakter</small>}
         </label>
         <label className={cls('confirm')}>
           <span>Ulangi password baru</span>
-          <input type="password" value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
+          <PasswordInput value={form.confirm} onChange={set('confirm')} autoComplete="new-password" invalid={Boolean(errors.confirm)} />
           <FieldError msg={errors.confirm} />
         </label>
         <SubmitButton loading={saving}>Simpan password</SubmitButton>

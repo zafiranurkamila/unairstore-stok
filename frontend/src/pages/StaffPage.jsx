@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { fmtDateTime } from '../format.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
-import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
+import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import { useToast } from '../toast.jsx';
 
 export default function StaffPage() {
@@ -95,22 +95,25 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // validasi langsung saat mengetik
   const set = (k) => (e) => {
-    setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-    clearError(setErrors, k);
+    const next = { ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value };
+    setForm(next);
+    setErrors((x) => ({ ...x, [k]: validate(next)[k] }));
   };
   const cls = (k) => `field ${errors[k] ? 'invalid' : ''}`;
 
-  function validate() {
+  function validate(f = form) {
     const v = {};
-    if (!form.fullName.trim()) v.fullName = 'Nama lengkap wajib diisi';
+    if (!f.fullName.trim()) v.fullName = 'Nama lengkap wajib diisi';
     if (!user) {
-      if (!form.username.trim()) v.username = 'Username wajib diisi';
-      else if (!/^[a-zA-Z0-9._]{3,50}$/.test(form.username.trim()))
-        v.username = 'Username 3–50 karakter, hanya huruf, angka, titik, atau underscore (tanpa spasi)';
-      if (!form.password) v.password = 'Password awal wajib diisi';
+      if (!f.username.trim()) v.username = 'Username wajib diisi';
+      else if (/\s/.test(f.username.trim())) v.username = 'Username tidak boleh mengandung spasi';
+      else if (!/^[a-zA-Z0-9._]{3,50}$/.test(f.username.trim()))
+        v.username = 'Username 3–50 karakter, hanya huruf, angka, titik, atau underscore';
+      if (!f.password) v.password = 'Password awal wajib diisi';
     }
-    if (form.password && form.password.length < 6) v.password = 'Password minimal 6 karakter';
+    if (f.password && f.password.length < 6) v.password = `Password minimal 6 karakter (baru ${f.password.length})`;
     return v;
   }
 
@@ -178,7 +181,12 @@ function UserForm({ user, isSelf, onClose, onSaved }) {
         </div>
         <label className={cls('password')}>
           <span>{user ? 'Password baru (kosongkan kalau tidak diganti)' : 'Password awal'}</span>
-          <input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" />
+          <PasswordInput
+            value={form.password}
+            onChange={set('password')}
+            autoComplete="new-password"
+            invalid={Boolean(errors.password)}
+          />
           {errors.password ? <FieldError msg={errors.password} /> : <small className="hint">Minimal 6 karakter</small>}
         </label>
         <p className="muted small">Staff bisa mencatat stok dan melihat laporan. Admin juga bisa mengelola barang, staff, dan stok opname.</p>
