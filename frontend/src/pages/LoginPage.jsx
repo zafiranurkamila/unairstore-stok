@@ -17,7 +17,10 @@ export default function LoginPage() {
   function validate() {
     const e = {};
     if (!username.trim()) e.username = 'Username wajib diisi';
+    else if (/\s/.test(username.trim())) e.username = 'Username tidak boleh mengandung spasi';
+    else if (username.trim().length < 3) e.username = 'Username minimal 3 karakter';
     if (!password) e.password = 'Password wajib diisi';
+    else if (password.length < 6) e.password = 'Password minimal 6 karakter';
     return e;
   }
 
@@ -33,7 +36,13 @@ export default function LoginPage() {
       const user = await login(username.trim(), password);
       toast.success(`Selamat datang, ${user.fullName.split(' ')[0]}!`);
     } catch (err) {
-      setError(err.message);
+      if (err.message === 'Username atau password salah') {
+        setError('Username atau password salah. Periksa lagi huruf besar/kecil dan coba lagi.');
+        setPassword('');
+      } else {
+        setError(err.message);
+      }
+      toast.error('Gagal masuk');
       setLoading(false);
     }
   }
