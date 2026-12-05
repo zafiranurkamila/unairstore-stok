@@ -4,7 +4,7 @@ import { useToast } from '../toast.jsx';
 import Icon from '../components/Icon.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 
-const LOGIN_PHOTOS = ['TMB-004', 'APP-002', 'ACC-011', 'CAP-002', 'TMB-013', 'ESN-002'];
+const LOGIN_PHOTOS = ['APP-002', 'TMB-004', 'ACC-011', 'CAP-002', 'ESN-002', 'APP-009', 'TMB-013', 'ACC-020', 'APP-004'];
 
 function checkUsername(v) {
   const s = v.trim();
@@ -54,17 +54,13 @@ export default function LoginPage() {
 
   return (
     <div className="login-wrap">
-      <aside className="login-side">
-        <div>
-          <h2>Catat stok gudang dan display tanpa kertas.</h2>
-          <p>Setiap barang masuk, pindah ke display, dan terjual tercatat rapi lengkap dengan siapa yang mencatat.</p>
-        </div>
-        <div className="login-photos" aria-hidden="true">
+      <aside className="login-side" aria-hidden="true">
+        <div className="login-photos">
           {LOGIN_PHOTOS.map((sku) => (
             <img key={sku} src={`/products/${sku}.jpg`} alt="" />
           ))}
         </div>
-        <small>Unair Store · Universitas Airlangga</small>
+        <span className="login-tag">Unair Store · Universitas Airlangga</span>
       </aside>
 
       <div className="login-main">
@@ -79,8 +75,8 @@ export default function LoginPage() {
               <small>Sistem stok barang</small>
             </div>
           </div>
-          <h1>Masuk ke akun</h1>
-          <p>Gunakan username dan password yang diberikan admin.</p>
+          <h1>Masuk</h1>
+          <p>Pakai akun yang dibuatkan admin.</p>
         </div>
 
         {error && <div className="alert error">{error}</div>}
