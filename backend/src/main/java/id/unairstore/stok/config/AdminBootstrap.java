@@ -37,6 +37,19 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        try {
+            createFirstAdmin();
+        } catch (Exception e) {
+            Throwable root = e;
+            while (root.getCause() != null) {
+                root = root.getCause();
+            }
+            // Aplikasi tetap jalan supaya error database bisa dibaca di log dan /api/ping
+            log.error("KONEKSI DATABASE GAGAL: {} - cek DB_URL, DB_USER, DB_PASSWORD", root.toString());
+        }
+    }
+
+    private void createFirstAdmin() {
         if (userRepository.count() > 0) {
             return;
         }
