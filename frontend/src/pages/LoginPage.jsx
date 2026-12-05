@@ -10,6 +10,7 @@ const LOGIN_COLUMNS = [
   { cls: 'down', skus: ['CAP-002', 'ESN-002', 'APP-009', 'TMB-013', 'ACC-020', 'STA-007'] },
   { cls: 'slow', skus: ['APP-004', 'TMB-001', 'ESN-004', 'CAP-001', 'PRM-003', 'TMB-007'] },
 ];
+const STRIP = LOGIN_COLUMNS.flatMap((c) => c.skus);
 
 function checkUsername(v) {
   const s = v.trim();
@@ -73,6 +74,14 @@ export default function LoginPage() {
               ))}
             </div>
           ))}
+        </div>
+        {/* versi HP: satu baris foto yang berjalan ke samping */}
+        <div className="login-strip" aria-hidden="true">
+          <div className="strip-track">
+            {[...STRIP, ...STRIP].map((sku, j) => (
+              <img key={j} src={`/products/${sku}.jpg`} alt="" />
+            ))}
+          </div>
         </div>
       </aside>
 
