@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import NotificationBell from './NotificationBell.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
@@ -54,6 +54,9 @@ export default function Layout() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
   const roleLabel = user.role === 'ADMIN' ? t('Admin') : t('Staff');
+  // di halaman Pengaturan profil sudah tampil di isi halaman, jadi di header cukup notifikasi
+  const { pathname } = useLocation();
+  const onSettings = pathname === '/pengaturan' || pathname === '/akun';
 
   return (
     <div className="shell">
@@ -84,9 +87,11 @@ export default function Layout() {
         <Brand />
         <div className="header-right">
           <NotificationBell />
-          <NavLink to="/pengaturan" aria-label={t('Pengaturan')} className="avatar-link">
-            <Avatar role={user.role} size={34} />
-          </NavLink>
+          {!onSettings && (
+            <NavLink to="/pengaturan" aria-label={t('Pengaturan')} className="avatar-link">
+              <Avatar role={user.role} size={34} />
+            </NavLink>
+          )}
         </div>
       </header>
 
@@ -100,13 +105,15 @@ export default function Layout() {
           </div>
           <div className="header-right">
             <NotificationBell />
-            <NavLink to="/pengaturan" className="user-chip">
-              <Avatar role={user.role} />
-              <span>
-                <strong>{user.fullName}</strong>
-                <small>{roleLabel}</small>
-              </span>
-            </NavLink>
+            {!onSettings && (
+              <NavLink to="/pengaturan" className="user-chip">
+                <Avatar role={user.role} />
+                <span>
+                  <strong>{user.fullName}</strong>
+                  <small>{roleLabel}</small>
+                </span>
+              </NavLink>
+            )}
           </div>
         </header>
         <main className="content">
