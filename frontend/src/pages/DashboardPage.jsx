@@ -70,14 +70,14 @@ export default function DashboardPage() {
                         <div>
                         <strong>{p.name}</strong>
                         <small className="muted">
-                          {p.sku} · minimum {p.minStock}
+                          {p.sku}, minimum {p.minStock}
                         </small>
                         </div>
                       </div>
                       <div className="right">
                         <span className={`pill ${p.totalStock === 0 ? 'danger' : 'warn'}`}>{p.totalStock} tersisa</span>
                         <small className="muted">
-                          G {p.stockGudang} · D {p.stockDisplay}
+                          Gudang {p.stockGudang}, display {p.stockDisplay}
                         </small>
                       </div>
                     </li>
@@ -106,7 +106,7 @@ export default function DashboardPage() {
                         <div>
                         <strong>{m.productName}</strong>
                         <small className="muted">
-                          {m.userName} · {fmtDateTime(m.createdAt)}
+                          {m.userName}, {fmtDateTime(m.createdAt)}
                         </small>
                         </div>
                       </div>

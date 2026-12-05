@@ -68,7 +68,7 @@ export default function AccountPage() {
         <div>
           <h1>Akun saya</h1>
           <p className="muted">
-            {user.fullName} · <span className="mono">{user.username}</span> · {user.role === 'ADMIN' ? 'Admin' : 'Staff'}
+            {user.fullName}, username <strong>{user.username}</strong>, peran {user.role === 'ADMIN' ? 'Admin' : 'Staff'}
           </p>
         </div>
         <button className="btn ghost" onClick={() => setConfirmLogout(true)}>

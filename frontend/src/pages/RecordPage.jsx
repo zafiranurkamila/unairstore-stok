@@ -168,7 +168,7 @@ export default function RecordPage() {
               <div>
                 <strong>{product.name}</strong>
                 <small className="block">
-                  {product.sku} · gudang {product.stockGudang} · display {product.stockDisplay}
+                  {product.sku}, gudang {product.stockGudang}, display {product.stockDisplay}
                 </small>
               </div>
               <button type="button" className="btn small" onClick={() => pickProduct('')}>
@@ -195,7 +195,7 @@ export default function RecordPage() {
                     <span>
                       <strong>{p.name}</strong>
                       <small>
-                        {p.sku} · G {p.stockGudang} · D {p.stockDisplay}
+                        {p.sku}, gudang {p.stockGudang}, display {p.stockDisplay}
                       </small>
                     </span>
                   </button>

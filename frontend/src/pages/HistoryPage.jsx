@@ -226,7 +226,7 @@ export default function HistoryPage() {
               Sebelumnya
             </button>
             <span className="muted small">
-              Halaman {page + 1} dari {data.totalPages} · {fmtNumber(data.totalItems)} transaksi
+              Halaman {page + 1} dari {data.totalPages} ({fmtNumber(data.totalItems)} transaksi)
             </span>
             <button className="btn small ghost" disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
               Berikutnya
