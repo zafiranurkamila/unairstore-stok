@@ -6,8 +6,10 @@ import id.unairstore.stok.dto.Dtos.UserResponse;
 import id.unairstore.stok.exception.ApiException;
 import id.unairstore.stok.model.AppUser;
 import id.unairstore.stok.model.Role;
+import id.unairstore.stok.model.Store;
 import id.unairstore.stok.repository.AppUserRepository;
 import id.unairstore.stok.repository.StockMovementRepository;
+import id.unairstore.stok.repository.StoreRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,9 +22,11 @@ public class UserService {
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final StockMovementRepository movementRepository;
+    private final StoreRepository storeRepository;
 
     public UserService(AppUserRepository userRepository, PasswordEncoder passwordEncoder,
-                       StockMovementRepository movementRepository) {
+                       StockMovementRepository movementRepository, StoreRepository storeRepository) {
+        this.storeRepository = storeRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.movementRepository = movementRepository;
@@ -47,6 +51,17 @@ public class UserService {
         userRepository.delete(user);
     }
 
+    /** Staff wajib punya toko. Admin boleh kosong (mengelola semua toko). */
+    private Store storeFor(Role role, Long storeId) {
+        if (storeId == null) {
+            if (role == Role.STAFF) {
+                throw ApiException.badRequest("Pilih toko tempat staff bertugas");
+            }
+            return null;
+        }
+        return storeRepository.findById(storeId).orElseThrow(() -> ApiException.notFound("Toko tidak ditemukan"));
+    }
+
     @Transactional(readOnly = true)
     public List<UserResponse> list() {
         return userRepository.findAllByOrderByActiveDescFullNameAsc().stream().map(UserResponse::from).toList();
@@ -63,6 +78,7 @@ public class UserService {
         user.setFullName(req.fullName().trim());
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(req.role());
+        user.setStore(storeFor(req.role(), req.storeId()));
         user.setActive(true);
         return UserResponse.from(userRepository.save(user));
     }
@@ -77,6 +93,7 @@ public class UserService {
         }
         user.setFullName(req.fullName().trim());
         user.setRole(req.role());
+        user.setStore(storeFor(req.role(), req.storeId()));
         user.setActive(req.active());
         if (req.newPassword() != null && !req.newPassword().isBlank()) {
             if (req.newPassword().length() < 6) {

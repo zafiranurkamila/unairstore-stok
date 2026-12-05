@@ -9,22 +9,33 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final StoreStockService storeStock;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, StoreStockService storeStock) {
         this.productRepository = productRepository;
+        this.storeStock = storeStock;
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> list(boolean includeInactive) {
+    public List<ProductResponse> list(boolean includeInactive, Long storeId) {
         List<Product> products = includeInactive
                 ? productRepository.findAllByOrderByActiveDescNameAsc()
                 : productRepository.findByActiveTrueOrderByNameAsc();
-        return products.stream().map(ProductResponse::from).toList();
+        if (storeId == null) {
+            return products.stream().map(ProductResponse::from).toList();
+        }
+        // stok di satu toko saja
+        Map<Long, int[]> stock = storeStock.stockOf(storeId);
+        return products.stream().map(p -> {
+            int[] s = stock.getOrDefault(p.getId(), new int[]{0, 0});
+            return ProductResponse.from(p, s[0], s[1]);
+        }).toList();
     }
 
     @Transactional(readOnly = true)

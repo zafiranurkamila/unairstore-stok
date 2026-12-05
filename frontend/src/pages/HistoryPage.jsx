@@ -10,12 +10,15 @@ import ExportButtons from '../components/ExportButtons.jsx';
 import CorrectionDialog from '../components/CorrectionDialog.jsx';
 import PhotoDialog from '../components/PhotoDialog.jsx';
 import PendingCorrections from '../components/PendingCorrections.jsx';
+import { useStore } from '../store.jsx';
 import { t } from '../i18n.js';
 
 const PAGE_SIZE = 25;
 
 export default function HistoryPage() {
   const { isAdmin, user } = useAuth();
+  const { storeId, storeLabel } = useStore();
+  const allStores = storeId === '';
   const [params] = useSearchParams();
   const [filters, setFilters] = useState({
     productId: params.get('productId') || '',
@@ -41,10 +44,10 @@ export default function HistoryPage() {
 
   useEffect(() => {
     setError('');
-    api('/api/movements', { params: { ...filters, page, size: PAGE_SIZE } })
+    api('/api/movements', { params: { ...filters, storeId, page, size: PAGE_SIZE } })
       .then(setData)
       .catch((e) => setError(e.message));
-  }, [filters, page, reload]);
+  }, [filters, page, reload, storeId]);
 
   // admin: permintaan koreksi yang menunggu izin
   useEffect(() => {
@@ -94,7 +97,7 @@ export default function HistoryPage() {
   }
 
   function describeFilters() {
-    const parts = [];
+    const parts = [`${t('toko')} ${storeLabel}`];
     const prod = products.find((p) => String(p.id) === String(filters.productId));
     if (prod) parts.push(`${t('barang')} ${prod.name}`);
     if (filters.type) parts.push(`${t('jenis')} ${t(MOVEMENT_TYPES[filters.type]?.label)}`);
@@ -105,7 +108,7 @@ export default function HistoryPage() {
   }
 
   async function runExport(format) {
-    const rows = await api('/api/movements/export', { params: filters });
+    const rows = await api('/api/movements/export', { params: { ...filters, storeId } });
     if (rows.length === 0) throw new Error(t('Tidak ada transaksi untuk diexport'));
     const { exportMovements } = await import('../reports.js');
     await exportMovements(rows, format, describeFilters());
@@ -212,6 +215,7 @@ export default function HistoryPage() {
                     <small className="muted">{fmtDateTime(m.createdAt)}</small>
                   </div>
                   <small className="muted block">
+                    {allStores && <>{m.storeName}. </>}
                     {t('Oleh {name}. Stok jadi gudang {g}, display {d}', { name: m.userName, g: fmtNumber(m.gudangAfter), d: fmtNumber(m.displayAfter) })}
                   </small>
                   {m.note && <small className="m-note">{m.note}</small>}
@@ -230,6 +234,7 @@ export default function HistoryPage() {
                 <th className="num">{t('Jumlah')}</th>
                 <th className="num">{t('Gudang')}</th>
                 <th className="num">{t('Display')}</th>
+                {allStores && <th>{t('Toko')}</th>}
                 <th>{t('Staff')}</th>
                 <th>{t('Catatan')}</th>
                 <th aria-label={t('Aksi')} />
@@ -238,14 +243,14 @@ export default function HistoryPage() {
             <tbody>
               {!data && (
                 <tr>
-                  <td colSpan={9} className="muted center">
+                  <td colSpan={allStores ? 10 : 9} className="muted center">
                     {t('Memuat…')}
                   </td>
                 </tr>
               )}
               {data && data.items.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="muted center">
+                  <td colSpan={allStores ? 10 : 9} className="muted center">
                     {t('Belum ada transaksi untuk filter ini.')}
                   </td>
                 </tr>
@@ -272,6 +277,7 @@ export default function HistoryPage() {
                     <td className="num">{fmtNumber(m.quantity)}</td>
                     <td className="num">{fmtNumber(m.gudangAfter)}</td>
                     <td className="num">{fmtNumber(m.displayAfter)}</td>
+                    {allStores && <td className="nowrap">{m.storeName}</td>}
                     <td>{m.userName}</td>
                     <td className="note">{m.note || <span className="muted">-</span>}</td>
                     <td className="nowrap">{rowActions(m)}</td>

@@ -435,6 +435,26 @@ export const EN = {
   "mis. Salah ketik, harusnya 8 bukan 10": "e.g. Typo, should be 8 not 10",
   "{old} jadi {new} pcs": "{old} to {new} pcs",
   "{old} pcs dibatalkan": "{old} pcs cancelled",
+  // Toko
+  "Barang dari gudang toko ini dikirim ke gudang toko lain": "Items from this store's warehouse are sent to another store's warehouse",
+  "Barang kiriman toko lain masuk ke gudang": "Items sent by another store arrive in the warehouse",
+  "Belum ada toko": "No store yet",
+  "Kirim ke toko": "Send to store",
+  "Kirim ke toko lain": "Send to another store",
+  "Pilih toko": "Choose store",
+  "Pilih toko dulu supaya stoknya kelihatan.": "Choose a store first to see its stock.",
+  "Pilih toko tempat staff bertugas": "Choose the staff member's store",
+  "Pilih toko terlebih dahulu": "Choose a store first",
+  "Pilih toko tujuan": "Choose destination store",
+  "Ringkasan stok {store} hari ini.": "Today's stock summary for {store}.",
+  "Semua toko": "All stores",
+  "Stok terkini di gudang dan display, {store}.": "Current warehouse and display stock, {store}.",
+  "Terima dari toko lain": "Received from another store",
+  "Toko": "Store",
+  "toko": "store",
+  "Toko tujuan harus berbeda dengan toko asal": "The destination store must be different from the source store",
+  "Akunmu belum ditempatkan di toko mana pun, hubungi admin": "Your account isn't assigned to a store yet, contact your admin",
+  "Toko tidak ditemukan": "Store not found",
 };
 
 // Pesan server yang berisi nama atau angka

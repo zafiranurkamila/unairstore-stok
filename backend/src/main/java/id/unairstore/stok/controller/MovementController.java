@@ -6,6 +6,7 @@ import id.unairstore.stok.dto.Dtos.MovementRequest;
 import id.unairstore.stok.dto.Dtos.NoteRequest;
 import id.unairstore.stok.dto.Dtos.ResetRequest;
 import id.unairstore.stok.dto.Dtos.ResetResponse;
+import id.unairstore.stok.dto.Dtos.TransferRequest;
 import id.unairstore.stok.dto.Dtos.MovementResponse;
 import id.unairstore.stok.dto.Dtos.PageResponse;
 import id.unairstore.stok.model.MovementType;
@@ -45,6 +46,12 @@ public class MovementController {
     @ResponseStatus(HttpStatus.CREATED)
     public MovementResponse record(@Valid @RequestBody MovementRequest req) {
         return stockService.record(req, SecurityUtils.currentUser());
+    }
+
+    @PostMapping("/transfer")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MovementResponse transfer(@Valid @RequestBody TransferRequest req) {
+        return stockService.transfer(req, SecurityUtils.currentUser());
     }
 
     @PostMapping("/reset-all")
@@ -87,11 +94,12 @@ public class MovementController {
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) MovementType type,
             @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) Long storeId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
-        return stockService.search(productId, type, userId, from, to, page, size);
+        return stockService.search(productId, type, userId, storeId, from, to, page, size);
     }
 
     @GetMapping("/export")
@@ -99,8 +107,9 @@ public class MovementController {
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) MovementType type,
             @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) Long storeId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return stockService.export(productId, type, userId, from, to);
+        return stockService.export(productId, type, userId, storeId, from, to);
     }
 }

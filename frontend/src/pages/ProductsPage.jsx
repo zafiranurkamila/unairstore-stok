@@ -14,6 +14,7 @@ import ScanDialog from '../components/ScanDialog.jsx';
 import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
 import { shrinkImage } from '../image.js';
+import { useStore } from '../store.jsx';
 
 function useIsPhone() {
   const query = '(max-width: 760px)';
@@ -52,6 +53,7 @@ function StatusPill({ p }) {
 
 export default function ProductsPage() {
   const { isAdmin } = useAuth();
+  const { storeId, storeLabel } = useStore();
   const toast = useToast();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,11 +82,11 @@ export default function ProductsPage() {
 
   const load = useCallback(() => {
     setLoading(true);
-    api('/api/products', { params: { includeInactive: showInactive } })
+    api('/api/products', { params: { includeInactive: showInactive, storeId } })
       .then(setProducts)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [showInactive]);
+  }, [showInactive, storeId]);
 
   useEffect(load, [load]);
 
@@ -152,7 +154,7 @@ export default function ProductsPage() {
   }
 
   async function runExport(format) {
-    const parts = [];
+    const parts = [`${t('toko')} ${storeLabel}`];
     if (category) parts.push(`${t('kategori')} ${category}`);
     if (status) parts.push(`${t('status')} ${t(STATUS.find((s) => s.key === status).label).toLowerCase()}`);
     if (q) parts.push(`${t('pencarian')} "${query.trim()}"`);
@@ -165,7 +167,7 @@ export default function ProductsPage() {
       <div className="page-head">
         <div>
           <h1>{t('Daftar barang')}</h1>
-          <p className="muted">{t('Stok terkini di gudang dan display.')}</p>
+          <p className="muted">{t('Stok terkini di gudang dan display, {store}.', { store: storeLabel })}</p>
         </div>
         <div className="head-actions">
           <button className="btn" onClick={() => setScanning(true)}>

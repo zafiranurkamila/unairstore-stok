@@ -28,6 +28,11 @@ public class AppUser {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Toko tempat staff bertugas. Admin boleh kosong (bisa semua toko). */
+    @ManyToOne
+    @JoinColumn(name = "store_id")
+    private Store store;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -48,4 +53,6 @@ public class AppUser {
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
+    public Store getStore() { return store; }
+    public void setStore(Store store) { this.store = store; }
 }

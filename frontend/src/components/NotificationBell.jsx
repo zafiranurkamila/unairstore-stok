@@ -4,10 +4,12 @@ import { api } from '../api.js';
 import Icon from './Icon.jsx';
 import ProductImage from './ProductImage.jsx';
 import { t } from '../i18n.js';
+import { useStore } from '../store.jsx';
 
 /** Lonceng notifikasi: daftar barang yang stoknya habis atau menipis. */
 export default function NotificationBell() {
   const location = useLocation();
+  const { storeId } = useStore();
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('habis');
@@ -15,11 +17,11 @@ export default function NotificationBell() {
 
   // muat ulang setiap pindah halaman supaya angka selalu terbaru
   useEffect(() => {
-    api('/api/products')
+    api('/api/products', { params: { storeId } })
       .then((list) => setItems(list.filter((p) => p.lowStock).sort((a, b) => a.totalStock - b.totalStock || a.name.localeCompare(b.name))))
       .catch(() => {});
     setOpen(false);
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, storeId]);
 
   // tutup kalau klik di luar panel atau tekan Esc
   useEffect(() => {

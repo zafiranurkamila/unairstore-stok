@@ -7,6 +7,7 @@ import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
 import { t } from '../i18n.js';
 import { useAuth } from '../auth.jsx';
+import { useStore } from '../store.jsx';
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
@@ -18,16 +19,19 @@ export default function DashboardPage() {
     if (isAdmin) api('/api/corrections/pending/count').then((r) => setPendingFix(r.count)).catch(() => {});
   }, [isAdmin]);
 
+  const { storeId, storeLabel } = useStore();
+
   useEffect(() => {
-    api('/api/dashboard').then(setData).catch((e) => setError(e.message));
-  }, []);
+    setData(null);
+    api('/api/dashboard', { params: { storeId } }).then(setData).catch((e) => setError(e.message));
+  }, [storeId]);
 
   return (
     <>
       <div className="page-head">
         <div>
           <h1>{t('Dashboard')}</h1>
-          <p className="muted">{t('Ringkasan stok Unair Store hari ini.')}</p>
+          <p className="muted">{t('Ringkasan stok {store} hari ini.', { store: storeLabel })}</p>
         </div>
         <Link to="/catat" className="btn primary">
           <Icon name="plus" size={18} /> {t('Catat stok')}

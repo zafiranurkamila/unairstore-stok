@@ -5,16 +5,20 @@ import id.unairstore.stok.dto.Dtos.MovementResponse;
 import id.unairstore.stok.dto.Dtos.PageResponse;
 import id.unairstore.stok.dto.Dtos.ResetRequest;
 import id.unairstore.stok.dto.Dtos.ResetResponse;
+import id.unairstore.stok.dto.Dtos.TransferRequest;
 import id.unairstore.stok.exception.ApiException;
 import id.unairstore.stok.model.AppUser;
 import id.unairstore.stok.model.MovementCorrection;
 import id.unairstore.stok.model.MovementType;
 import id.unairstore.stok.model.Product;
 import id.unairstore.stok.model.StockMovement;
+import id.unairstore.stok.model.Store;
+import id.unairstore.stok.model.StoreStock;
 import id.unairstore.stok.repository.AppUserRepository;
 import id.unairstore.stok.repository.MovementCorrectionRepository;
 import id.unairstore.stok.repository.ProductRepository;
 import id.unairstore.stok.repository.StockMovementRepository;
+import id.unairstore.stok.repository.StoreStockRepository;
 import id.unairstore.stok.security.CurrentUser;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,11 +43,16 @@ public class StockService {
     private final StockMovementRepository movementRepository;
     private final AppUserRepository userRepository;
     private final MovementCorrectionRepository correctionRepository;
+    private final StoreStockService storeStock;
+    private final StoreStockRepository storeStockRepository;
     private final ZoneId zone;
 
     public StockService(ProductRepository productRepository, StockMovementRepository movementRepository,
                         AppUserRepository userRepository, MovementCorrectionRepository correctionRepository,
+                        StoreStockService storeStock, StoreStockRepository storeStockRepository,
                         @Value("${app.timezone}") String timezone) {
+        this.storeStock = storeStock;
+        this.storeStockRepository = storeStockRepository;
         this.productRepository = productRepository;
         this.movementRepository = movementRepository;
         this.userRepository = userRepository;
@@ -57,14 +66,15 @@ public class StockService {
      */
     @Transactional
     public MovementResponse record(MovementRequest req, CurrentUser current) {
-        Product p = productRepository.findByIdForUpdate(req.productId())
-                .orElseThrow(() -> ApiException.notFound("Barang tidak ditemukan"));
+        Store store = storeStock.resolveStore(req.storeId(), current);
+        StoreStock ss = storeStock.lock(req.productId(), store.getId());
+        Product p = ss.getProduct();
         if (!p.isActive()) {
             throw ApiException.badRequest("Barang " + p.getName() + " sudah tidak aktif");
         }
 
-        int gudang = p.getStockGudang();
-        int display = p.getStockDisplay();
+        int gudang = ss.getStockGudang();
+        int display = ss.getStockDisplay();
         int qty;
 
         if (req.type() == MovementType.STOK_OPNAME) {
@@ -114,28 +124,66 @@ public class StockService {
             }
         }
 
-        p.setStockGudang(gudang);
-        p.setStockDisplay(display);
-
-        AppUser user = userRepository.getReferenceById(current.id());
-        StockMovement m = new StockMovement();
-        m.setProduct(p);
-        m.setUser(user);
-        m.setType(req.type());
-        m.setQuantity(qty);
-        m.setGudangAfter(gudang);
-        m.setDisplayAfter(display);
-        m.setNote(req.note() == null || req.note().isBlank() ? null : req.note().trim());
-        m = movementRepository.save(m);
-
-        return new MovementResponse(m.getId(), m.getCreatedAt(), m.getType(), m.getQuantity(),
-                gudang, display, m.getNote(), p.getId(), p.getSku(), p.getName(),
-                p.getImageUrl(), current.id(), current.fullName(), false, null, null, null, false);
+        storeStock.setStock(ss, gudang, display);
+        StockMovement m = save(p, store, current, req.type(), qty, gudang, display, req.note());
+        return MovementResponse.from(m);
     }
 
     /**
-     * Admin: jadikan stok semua barang 0 (gudang dan display).
-     * Tidak menghapus riwayat: setiap barang yang berubah dicatat sebagai STOK_OPNAME.
+     * Kirim barang dari gudang satu toko ke gudang toko lain.
+     * Dicatat dua baris: TRANSFER_KELUAR di toko asal dan TRANSFER_MASUK di toko tujuan.
+     */
+    @Transactional
+    public MovementResponse transfer(TransferRequest req, CurrentUser current) {
+        Store from = storeStock.resolveStore(req.fromStoreId(), current);
+        Store to = storeStock.find(req.toStoreId());
+        if (from.getId().equals(to.getId())) {
+            throw ApiException.badRequest("Toko tujuan harus berbeda dengan toko asal");
+        }
+        if (!to.isActive()) {
+            throw ApiException.badRequest("Toko " + to.getName() + " sudah tidak aktif");
+        }
+        int qty = req.quantity();
+        // kunci selalu urut id toko supaya dua transfer berlawanan arah tidak saling menunggu
+        boolean fromFirst = from.getId() < to.getId();
+        StoreStock first = storeStock.lock(req.productId(), fromFirst ? from.getId() : to.getId());
+        StoreStock second = storeStock.lock(req.productId(), fromFirst ? to.getId() : from.getId());
+        StoreStock src = fromFirst ? first : second;
+        StoreStock dst = fromFirst ? second : first;
+        Product p = src.getProduct();
+        if (!p.isActive()) {
+            throw ApiException.badRequest("Barang " + p.getName() + " sudah tidak aktif");
+        }
+        requireEnough(src.getStockGudang(), qty, "gudang " + from.getName(), p);
+
+        String extra = req.note() == null || req.note().isBlank() ? "" : ". " + req.note().trim();
+        storeStock.setStock(src, src.getStockGudang() - qty, src.getStockDisplay());
+        StockMovement out = save(p, from, current, MovementType.TRANSFER_KELUAR, qty,
+                src.getStockGudang(), src.getStockDisplay(), "Dikirim ke " + to.getName() + extra);
+        storeStock.setStock(dst, dst.getStockGudang() + qty, dst.getStockDisplay());
+        save(p, to, current, MovementType.TRANSFER_MASUK, qty,
+                dst.getStockGudang(), dst.getStockDisplay(), "Diterima dari " + from.getName() + extra);
+        return MovementResponse.from(out);
+    }
+
+    private StockMovement save(Product p, Store store, CurrentUser current, MovementType type, int qty,
+                               int gudang, int display, String note) {
+        StockMovement m = new StockMovement();
+        m.setProduct(p);
+        m.setStore(store);
+        m.setUser(userRepository.getReferenceById(current.id()));
+        m.setType(type);
+        m.setQuantity(qty);
+        m.setGudangAfter(gudang);
+        m.setDisplayAfter(display);
+        String n = note == null || note.isBlank() ? null : note.trim();
+        m.setNote(n != null && n.length() > 255 ? n.substring(0, 255) : n);
+        return movementRepository.save(m);
+    }
+
+    /**
+     * Admin: jadikan stok semua barang di semua toko 0 (gudang dan display).
+     * Tidak menghapus riwayat: setiap stok yang berubah dicatat sebagai STOK_OPNAME.
      */
     @Transactional
     public ResetResponse resetAll(ResetRequest req, CurrentUser current) {
@@ -147,37 +195,26 @@ public class StockService {
         }
         String reason = req.reason() == null || req.reason().isBlank() ? null : req.reason().trim();
         String note = "Reset semua stok ke 0" + (reason == null ? "" : ": " + reason);
-        AppUser user = userRepository.getReferenceById(current.id());
-        int changed = 0;
+        java.util.Set<Long> products = new java.util.HashSet<>();
         long units = 0;
-        for (Product listed : productRepository.findAll()) {
-            if (listed.getStockGudang() == 0 && listed.getStockDisplay() == 0) continue;
-            Product p = productRepository.findByIdForUpdate(listed.getId()).orElseThrow();
-            int qty = p.getStockGudang() + p.getStockDisplay();
+        for (StoreStock listed : storeStockRepository.findNonZero()) {
+            StoreStock ss = storeStock.lock(listed.getProduct().getId(), listed.getStore().getId());
+            int qty = ss.getStockGudang() + ss.getStockDisplay();
             if (qty == 0) continue;
-            p.setStockGudang(0);
-            p.setStockDisplay(0);
-            StockMovement m = new StockMovement();
-            m.setProduct(p);
-            m.setUser(user);
-            m.setType(MovementType.STOK_OPNAME);
-            m.setQuantity(qty);
-            m.setGudangAfter(0);
-            m.setDisplayAfter(0);
-            m.setNote(note.length() > 255 ? note.substring(0, 255) : note);
-            movementRepository.save(m);
-            changed++;
+            storeStock.setStock(ss, 0, 0);
+            save(ss.getProduct(), ss.getStore(), current, MovementType.STOK_OPNAME, qty, 0, 0, note);
+            products.add(ss.getProduct().getId());
             units += qty;
         }
-        return new ResetResponse(changed, units);
+        return new ResetResponse(products.size(), units);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MovementResponse> search(Long productId, MovementType type, Long userId,
+    public PageResponse<MovementResponse> search(Long productId, MovementType type, Long userId, Long storeId,
                                                  LocalDate from, LocalDate to, int page, int size) {
         int safeSize = Math.min(Math.max(size, 1), 200);
         Page<StockMovement> result = movementRepository.findAll(
-                filter(productId, type, userId, from, to),
+                filter(productId, type, userId, storeId, from, to),
                 PageRequest.of(Math.max(page, 0), safeSize, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
         // status koreksi terakhir tiap baris, diambil sekaligus dalam satu query
         Map<Long, MovementCorrection> last = new HashMap<>();
@@ -194,20 +231,21 @@ public class StockService {
 
     /** Untuk export laporan: semua baris sesuai filter (dibatasi 10.000 baris). */
     @Transactional(readOnly = true)
-    public List<MovementResponse> export(Long productId, MovementType type, Long userId,
+    public List<MovementResponse> export(Long productId, MovementType type, Long userId, Long storeId,
                                          LocalDate from, LocalDate to) {
-        return movementRepository.findAll(filter(productId, type, userId, from, to),
+        return movementRepository.findAll(filter(productId, type, userId, storeId, from, to),
                         Sort.by(Sort.Direction.DESC, "createdAt", "id"))
                 .stream().limit(10_000).map(MovementResponse::from).toList();
     }
 
-    private Specification<StockMovement> filter(Long productId, MovementType type, Long userId,
+    private Specification<StockMovement> filter(Long productId, MovementType type, Long userId, Long storeId,
                                                 LocalDate from, LocalDate to) {
         return (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             if (productId != null) ps.add(cb.equal(root.get("product").get("id"), productId));
             if (type != null) ps.add(cb.equal(root.get("type"), type));
             if (userId != null) ps.add(cb.equal(root.get("user").get("id"), userId));
+            if (storeId != null) ps.add(cb.equal(root.get("store").get("id"), storeId));
             if (from != null) {
                 ps.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay(zone).toOffsetDateTime()));
             }

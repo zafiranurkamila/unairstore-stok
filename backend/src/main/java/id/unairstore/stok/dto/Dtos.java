@@ -6,6 +6,7 @@ import id.unairstore.stok.model.MovementCorrection;
 import id.unairstore.stok.model.Product;
 import id.unairstore.stok.model.Role;
 import id.unairstore.stok.model.StockMovement;
+import id.unairstore.stok.model.Store;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -31,10 +32,19 @@ public final class Dtos {
     // ---------- User ----------
 
     public record UserResponse(Long id, String username, String fullName, Role role, boolean active,
-                               OffsetDateTime createdAt) {
+                               OffsetDateTime createdAt, Long storeId, String storeName) {
         public static UserResponse from(AppUser u) {
             return new UserResponse(u.getId(), u.getUsername(), u.getFullName(), u.getRole(), u.isActive(),
-                    u.getCreatedAt());
+                    u.getCreatedAt(), u.getStore() == null ? null : u.getStore().getId(),
+                    u.getStore() == null ? null : u.getStore().getName());
+        }
+    }
+
+    // ---------- Store ----------
+
+    public record StoreResponse(Long id, String code, String name) {
+        public static StoreResponse from(Store s) {
+            return new StoreResponse(s.getId(), s.getCode(), s.getName());
         }
     }
 
@@ -46,7 +56,9 @@ public final class Dtos {
             @NotBlank(message = "Nama lengkap wajib diisi") @Size(max = 100) String fullName,
             @NotBlank(message = "Password wajib diisi")
             @Size(min = 6, max = 72, message = "Password minimal 6 karakter") String password,
-            @NotNull(message = "Peran wajib dipilih") Role role) {
+            @NotNull(message = "Peran wajib dipilih") Role role,
+            /* wajib untuk staff, boleh kosong untuk admin */
+            Long storeId) {
     }
 
     public record UpdateUserRequest(
@@ -54,7 +66,8 @@ public final class Dtos {
             @NotNull(message = "Peran wajib dipilih") Role role,
             @NotNull Boolean active,
             /* kosongkan kalau tidak mengganti password */
-            @Size(max = 72) String newPassword) {
+            @Size(max = 72) String newPassword,
+            Long storeId) {
     }
 
     public record ChangePasswordRequest(
@@ -82,10 +95,17 @@ public final class Dtos {
                                   int minStock, int stockGudang, int stockDisplay, int totalStock,
                                   boolean lowStock, boolean active, String imageUrl, String barcode,
                                   OffsetDateTime updatedAt) {
+        /** Stok total semua toko. */
         public static ProductResponse from(Product p) {
+            return from(p, p.getStockGudang(), p.getStockDisplay());
+        }
+
+        /** Stok di satu toko. */
+        public static ProductResponse from(Product p, int gudang, int display) {
+            int total = gudang + display;
             return new ProductResponse(p.getId(), p.getSku(), p.getName(), p.getCategory(), p.getPrice(),
-                    p.getMinStock(), p.getStockGudang(), p.getStockDisplay(), p.getTotalStock(),
-                    p.isLowStock(), p.isActive(), p.getImageUrl(), p.getBarcode(), p.getUpdatedAt());
+                    p.getMinStock(), gudang, display, total,
+                    total <= p.getMinStock(), p.isActive(), p.getImageUrl(), p.getBarcode(), p.getUpdatedAt());
         }
     }
 
@@ -100,7 +120,20 @@ public final class Dtos {
             /* khusus STOK_OPNAME: hasil hitung fisik */
             @Min(value = 0, message = "Stok gudang tidak boleh minus") Integer countGudang,
             @Min(value = 0, message = "Stok display tidak boleh minus") Integer countDisplay,
-            @Size(max = 255, message = "Catatan maksimal 255 karakter") String note) {
+            @Size(max = 255, message = "Catatan maksimal 255 karakter") String note,
+            /* toko tempat transaksi; staff otomatis tokonya sendiri */
+            Long storeId) {
+    }
+
+    /** Kirim barang dari gudang satu toko ke gudang toko lain. */
+    public record TransferRequest(
+            @NotNull(message = "Barang wajib dipilih") Long productId,
+            Long fromStoreId,
+            @NotNull(message = "Toko tujuan wajib dipilih") Long toStoreId,
+            @NotNull(message = "Jumlah wajib diisi")
+            @Min(value = 1, message = "Jumlah minimal 1") @Max(value = 100000, message = "Jumlah terlalu besar")
+            Integer quantity,
+            @Size(max = 200, message = "Catatan maksimal 200 karakter") String note) {
     }
 
     /**
@@ -112,7 +145,8 @@ public final class Dtos {
                                    Long productId, String productSku, String productName,
                                    String productImageUrl, Long userId, String userName,
                                    boolean corrected, Long correctsId,
-                                   String correctionStatus, String correctionNote, boolean hasPhoto) {
+                                   String correctionStatus, String correctionNote, boolean hasPhoto,
+                                   Long storeId, String storeName) {
         public static MovementResponse from(StockMovement m) {
             return from(m, null);
         }
@@ -125,7 +159,8 @@ public final class Dtos {
                     m.getUser().getId(), m.getUser().getFullName(),
                     m.isCorrected(), m.getCorrectsId(),
                     last == null ? null : last.getStatus().name(),
-                    last == null ? null : last.getReviewNote(), m.isHasPhoto());
+                    last == null ? null : last.getReviewNote(), m.isHasPhoto(),
+                    m.getStore().getId(), m.getStore().getName());
         }
     }
 
@@ -146,7 +181,7 @@ public final class Dtos {
     public record CorrectionResponse(Long id, Long movementId, OffsetDateTime movementAt, MovementType type,
                                      int oldQuantity, int newQuantity, String reason, String status,
                                      Long productId, String productSku, String productName, String productImageUrl,
-                                     Long requestedById, String requestedByName,
+                                     Long requestedById, String requestedByName, String storeName,
                                      String reviewedByName, String reviewNote,
                                      OffsetDateTime createdAt, OffsetDateTime reviewedAt) {
         public static CorrectionResponse from(MovementCorrection c) {
@@ -155,7 +190,7 @@ public final class Dtos {
                     m.getQuantity(), c.getNewQuantity(), c.getReason(), c.getStatus().name(),
                     m.getProduct().getId(), m.getProduct().getSku(), m.getProduct().getName(),
                     m.getProduct().getImageUrl(),
-                    c.getRequestedBy().getId(), c.getRequestedBy().getFullName(),
+                    c.getRequestedBy().getId(), c.getRequestedBy().getFullName(), m.getStore().getName(),
                     c.getReviewedBy() == null ? null : c.getReviewedBy().getFullName(), c.getReviewNote(),
                     c.getCreatedAt(), c.getReviewedAt());
         }

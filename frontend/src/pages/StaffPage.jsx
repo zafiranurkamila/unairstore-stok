@@ -10,6 +10,7 @@ import SuccessDialog from '../components/SuccessDialog.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { t } from '../i18n.js';
+import { useStore } from '../store.jsx';
 
 export default function StaffPage() {
   const { user: me } = useAuth();
@@ -37,7 +38,7 @@ export default function StaffPage() {
     try {
       await api(`/api/users/${u.id}`, {
         method: 'PUT',
-        body: { fullName: u.fullName, role: u.role, active: false, newPassword: null },
+        body: { fullName: u.fullName, role: u.role, active: false, newPassword: null, storeId: u.storeId },
       });
       toast.success(t('Akun {name} dinonaktifkan', { name: u.fullName }));
       load();
@@ -81,7 +82,7 @@ export default function StaffPage() {
                   </button>
                 </div>
                 <small className="muted block">
-                  {u.username}, {u.role === 'ADMIN' ? t('Admin') : t('Staff')}
+                  {u.username}, {u.role === 'ADMIN' ? t('Admin') : t('Staff')}{u.storeName ? `, ${u.storeName}` : ''}
                 </small>
                 <div>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</div>
               </div>
@@ -95,6 +96,7 @@ export default function StaffPage() {
                 <th>{t('Nama')}</th>
                 <th>Username</th>
                 <th>{t('Peran')}</th>
+                <th>{t('Toko')}</th>
                 <th>{t('Status')}</th>
                 <th>{t('Dibuat')}</th>
                 <th aria-label={t('Aksi')} />
@@ -109,6 +111,7 @@ export default function StaffPage() {
                   </td>
                   <td className="mono">{u.username}</td>
                   <td>{u.role === 'ADMIN' ? t('Admin') : t('Staff')}</td>
+                  <td>{u.storeName || <span className="muted">{t('Semua toko')}</span>}</td>
                   <td>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</td>
                   <td className="nowrap">{fmtDateTime(u.createdAt)}</td>
                   <td className="actions">
@@ -185,9 +188,11 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
     fullName: user?.fullName || '',
     role: user?.role || 'STAFF',
     active: user ? user.active : true,
+    storeId: user?.storeId ? String(user.storeId) : '',
     password: '',
   });
   const toast = useToast();
+  const { stores } = useStore();
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -202,6 +207,7 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
   function validate(f = form) {
     const v = {};
     if (!f.fullName.trim()) v.fullName = t('Nama lengkap wajib diisi');
+    if (f.role === 'STAFF' && !f.storeId) v.storeId = t('Pilih toko tempat staff bertugas');
     if (!user) {
       if (!f.username.trim()) v.username = t('Username wajib diisi');
       else if (/\s/.test(f.username.trim())) v.username = t('Username tidak boleh mengandung spasi');
@@ -224,12 +230,12 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
       if (user) {
         await api(`/api/users/${user.id}`, {
           method: 'PUT',
-          body: { fullName: form.fullName, role: form.role, active: form.active, newPassword: form.password || null },
+          body: { fullName: form.fullName, role: form.role, active: form.active, newPassword: form.password || null, storeId: form.storeId ? Number(form.storeId) : null },
         });
       } else {
         await api('/api/users', {
           method: 'POST',
-          body: { username: form.username.trim(), fullName: form.fullName, role: form.role, password: form.password },
+          body: { username: form.username.trim(), fullName: form.fullName, role: form.role, password: form.password, storeId: form.storeId ? Number(form.storeId) : null },
         });
       }
       if (user) {
@@ -279,6 +285,18 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
             </label>
           )}
         </div>
+        <label className={cls('storeId')}>
+          <span>{t('Toko')}</span>
+          <select value={form.storeId} onChange={set('storeId')}>
+            <option value="">{form.role === 'ADMIN' ? t('Semua toko') : t('Pilih toko')}</option>
+            {stores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <FieldError msg={errors.storeId} />
+        </label>
         <label className={cls('password')}>
           <span>{user ? t('Password baru (kosongkan kalau tidak diganti)') : t('Password awal')}</span>
           <PasswordInput

@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface MovementCorrectionRepository extends JpaRepository<MovementCorrection, Long> {
 
-    @EntityGraph(attributePaths = {"movement", "movement.product", "movement.user", "requestedBy", "reviewedBy"})
+    @EntityGraph(attributePaths = {"movement", "movement.product", "movement.user", "movement.store", "requestedBy", "reviewedBy"})
     List<MovementCorrection> findByStatusOrderByCreatedAtAsc(Status status);
 
     /** Status koreksi terakhir untuk beberapa transaksi sekaligus (dipakai di halaman Riwayat). */

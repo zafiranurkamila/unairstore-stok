@@ -20,6 +20,10 @@ public class StockMovement {
     @JoinColumn(name = "user_id", nullable = false)
     private AppUser user;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "store_id", nullable = false)
+    private Store store;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private MovementType type;
@@ -61,6 +65,8 @@ public class StockMovement {
     public void setProduct(Product product) { this.product = product; }
     public AppUser getUser() { return user; }
     public void setUser(AppUser user) { this.user = user; }
+    public Store getStore() { return store; }
+    public void setStore(Store store) { this.store = store; }
     public MovementType getType() { return type; }
     public void setType(MovementType type) { this.type = type; }
     public int getQuantity() { return quantity; }

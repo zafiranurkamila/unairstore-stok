@@ -3,6 +3,18 @@
 -- Dijalankan sekali di Supabase (SQL Editor)
 -- =========================================================
 
+-- Toko Unair Store. Tiap toko punya gudang dan display sendiri.
+create table if not exists stores (
+    id         bigserial primary key,
+    code       varchar(20)  not null unique,
+    name       varchar(100) not null,
+    sort_order integer      not null default 0,
+    active     boolean      not null default true
+);
+insert into stores (code, name, sort_order) values
+  ('ASEEC', 'ASEEC Tower', 1), ('PLAZA', 'Plaza', 2), ('REKTORAT', 'Rektorat', 3), ('FKG', 'FKG', 4)
+on conflict (code) do nothing;
+
 -- Pengguna aplikasi (admin & staff)
 create table if not exists app_users (
     id            bigserial primary key,
@@ -11,6 +23,7 @@ create table if not exists app_users (
     password_hash varchar(100) not null,
     role          varchar(10)  not null check (role in ('ADMIN', 'STAFF')),
     active        boolean      not null default true,
+    store_id      bigint       references stores(id),  -- toko staff (admin boleh kosong)
     created_at    timestamptz  not null default now()
 );
 
@@ -33,14 +46,26 @@ create table if not exists products (
 
 create unique index if not exists products_barcode_key on products (barcode) where barcode is not null;
 
+-- Stok tiap barang di tiap toko. Kolom stok di products = total semua toko.
+create table if not exists store_stock (
+    id            bigserial primary key,
+    product_id    bigint  not null references products(id),
+    store_id      bigint  not null references stores(id),
+    stock_gudang  integer not null default 0 check (stock_gudang >= 0),
+    stock_display integer not null default 0 check (stock_display >= 0),
+    unique (product_id, store_id)
+);
+
 -- Riwayat setiap perubahan stok (pengganti catatan kertas)
 create table if not exists stock_movements (
     id            bigserial primary key,
     product_id    bigint      not null references products(id),
     user_id       bigint      not null references app_users(id),
+    store_id      bigint      not null references stores(id),     -- toko tempat transaksi
     type          varchar(20) not null check (type in
                   ('MASUK','PINDAH_DISPLAY','KEMBALI_GUDANG','TERJUAL',
-                   'RUSAK_GUDANG','RUSAK_DISPLAY','STOK_OPNAME','KOREKSI')),
+                   'RUSAK_GUDANG','RUSAK_DISPLAY','STOK_OPNAME','KOREKSI',
+                   'TRANSFER_KELUAR','TRANSFER_MASUK')),
     quantity      integer     not null check (quantity >= 0),
     gudang_after  integer     not null,
     display_after integer     not null,
@@ -53,6 +78,7 @@ create table if not exists stock_movements (
 
 create index if not exists idx_movements_product on stock_movements(product_id);
 create index if not exists idx_movements_user    on stock_movements(user_id);
+create index if not exists idx_movements_store   on stock_movements(store_id);
 create index if not exists idx_movements_created on stock_movements(created_at desc);
 
 -- Bukti foto transaksi (opsional), mis. foto nota saat barang masuk
@@ -95,3 +121,5 @@ alter table app_users       enable row level security;
 alter table products        enable row level security;
 alter table stock_movements enable row level security;
 alter table product_images  enable row level security;
+alter table stores          enable row level security;
+alter table store_stock     enable row level security;

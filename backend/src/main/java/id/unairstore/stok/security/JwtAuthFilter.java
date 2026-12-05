@@ -36,7 +36,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     .filter(user -> user.isActive())
                     .ifPresent(user -> {
                         var auth = new UsernamePasswordAuthenticationToken(
-                                new CurrentUser(user.getId(), user.getUsername(), user.getFullName(), user.getRole()),
+                                new CurrentUser(user.getId(), user.getUsername(), user.getFullName(), user.getRole(),
+                                        user.getStore() == null ? null : user.getStore().getId()),
                                 null,
                                 List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
                         SecurityContextHolder.getContext().setAuthentication(auth);

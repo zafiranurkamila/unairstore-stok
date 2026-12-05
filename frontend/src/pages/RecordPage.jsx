@@ -12,6 +12,10 @@ import SuccessDialog from '../components/SuccessDialog.jsx';
 import { findByCode } from '../scan.js';
 import { t } from '../i18n.js';
 import { shrinkImage } from '../image.js';
+import { useStore } from '../store.jsx';
+
+// pilihan khusus di form: kirim barang ke toko lain (dicatat sebagai TRANSFER_KELUAR + TRANSFER_MASUK)
+const TRANSFER = { label: 'Kirim ke toko lain', hint: 'Barang dari gudang toko ini dikirim ke gudang toko lain' };
 import { FieldError, SubmitButton, clearError, hasErrors } from '../components/FormBits.jsx';
 
 export default function RecordPage() {
@@ -33,11 +37,21 @@ export default function RecordPage() {
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
   const [scanning, setScanning] = useState(false);
+  const { stores, storeId: viewStore, canSwitch } = useStore();
+  const [formStore, setFormStore] = useState(viewStore);
+  const [toStore, setToStore] = useState('');
+  useEffect(() => setFormStore(viewStore), [viewStore]);
+  const formStoreName = stores.find((s) => String(s.id) === String(formStore))?.name;
 
-  const loadProducts = useCallback(
-    () => api('/api/products').then(setProducts).catch((e) => setError(e.message)),
-    []
-  );
+  const loadProducts = useCallback(() => {
+    if (!formStore) {
+      setProducts([]);
+      return Promise.resolve();
+    }
+    return api('/api/products', { params: { storeId: formStore } })
+      .then(setProducts)
+      .catch((e) => setError(e.message));
+  }, [formStore]);
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
@@ -65,11 +79,15 @@ export default function RecordPage() {
 
   const types = Object.entries(MOVEMENT_TYPES).filter(([, mt]) => !mt.system && (!mt.admin || isAdmin));
   const isOpname = type === 'STOK_OPNAME';
+  const isTransfer = type === 'TRANSFER';
+  const typeInfo = isTransfer ? TRANSFER : MOVEMENT_TYPES[type];
   const preview = product ? previewStock(type, product.stockGudang, product.stockDisplay, qty, countGudang, countDisplay) : null;
 
   function validate() {
     const e = {};
+    if (!formStore) e.store = t('Pilih toko terlebih dahulu');
     if (!productId) e.product = t('Pilih barang terlebih dahulu');
+    if (isTransfer && !toStore) e.toStore = t('Pilih toko tujuan');
     if (isOpname) {
       for (const [key, val, label] of [
         ['countGudang', countGudang, t('gudang')],
@@ -85,7 +103,7 @@ export default function RecordPage() {
       else if (!Number.isInteger(n) || n < 1) e.qty = t('Jumlah harus bilangan bulat minimal 1');
       else if (n > 100000) e.qty = t('Jumlah terlalu besar');
       else if (product && !preview) {
-        const where = ['PINDAH_DISPLAY', 'RUSAK_GUDANG'].includes(type) ? 'gudang' : 'display';
+        const where = ['PINDAH_DISPLAY', 'RUSAK_GUDANG', 'TRANSFER'].includes(type) ? 'gudang' : 'display';
         const avail = where === 'gudang' ? product.stockGudang : product.stockDisplay;
         e.qty = t('Stok {where} hanya {n}, tidak cukup', { where: t(where), n: avail });
       }
@@ -160,15 +178,30 @@ export default function RecordPage() {
     }
     setSaving(true);
     try {
-      const body = {
-        productId: Number(productId),
-        type,
-        note: note.trim() || null,
-        ...(isOpname
-          ? { countGudang: Number(countGudang), countDisplay: Number(countDisplay) }
-          : { quantity: Number(qty) }),
-      };
-      let saved = await api('/api/movements', { method: 'POST', body });
+      let saved;
+      if (isTransfer) {
+        saved = await api('/api/movements/transfer', {
+          method: 'POST',
+          body: {
+            productId: Number(productId),
+            fromStoreId: Number(formStore),
+            toStoreId: Number(toStore),
+            quantity: Number(qty),
+            note: note.trim() || null,
+          },
+        });
+      } else {
+        const body = {
+          productId: Number(productId),
+          type,
+          storeId: Number(formStore),
+          note: note.trim() || null,
+          ...(isOpname
+            ? { countGudang: Number(countGudang), countDisplay: Number(countDisplay) }
+            : { quantity: Number(qty) }),
+        };
+        saved = await api('/api/movements', { method: 'POST', body });
+      }
       if (proof && type === 'MASUK') {
         const fd = new FormData();
         fd.append('file', proof.blob, `bukti-${saved.id}.jpg`);
@@ -185,6 +218,7 @@ export default function RecordPage() {
       setFilter('');
       setType('MASUK');
       setQty('');
+      setToStore('');
       setNote('');
       setCountGudang('');
       setCountDisplay('');
@@ -211,17 +245,44 @@ export default function RecordPage() {
       {error && <div className="alert error">{error}</div>}
 
       <form className="card form" onSubmit={submit} noValidate>
+        <fieldset className={`field ${errors.store ? 'invalid' : ''}`}>
+          <legend>{t('Toko')}</legend>
+          {canSwitch ? (
+            <div className="type-chips" role="radiogroup">
+              {stores.map((s) => (
+                <label key={s.id} className={`type-chip ${String(formStore) === String(s.id) ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="store"
+                    value={s.id}
+                    checked={String(formStore) === String(s.id)}
+                    onChange={() => {
+                      setFormStore(String(s.id));
+                      setProductId('');
+                      clearError(setErrors, 'store');
+                    }}
+                  />
+                  {s.name}
+                </label>
+              ))}
+            </div>
+          ) : (
+            <strong className="store-fixed">{formStoreName || t('Belum ada toko')}</strong>
+          )}
+          <FieldError msg={errors.store} />
+        </fieldset>
+
         <fieldset className="field">
           <legend>1. {t('Jenis transaksi')}</legend>
           <div className="type-chips" role="radiogroup">
-            {types.map(([key, mt]) => (
+            {[...types, ['TRANSFER', TRANSFER]].map(([key, mt]) => (
               <label key={key} className={`type-chip ${type === key ? 'selected' : ''}`}>
                 <input type="radio" name="type" value={key} checked={type === key} onChange={() => changeType(key)} />
                 {t(mt.label)}
               </label>
             ))}
           </div>
-          <small className="hint">{t(MOVEMENT_TYPES[type].hint)}</small>
+          <small className="hint">{t(typeInfo.hint)}</small>
         </fieldset>
 
         <div className={`field ${errors.product ? 'invalid' : ''}`}>
@@ -259,7 +320,9 @@ export default function RecordPage() {
                 </button>
               </div>
               <div className="picker-list" role="listbox" aria-label={t('Daftar barang')}>
-                {visibleProducts.length === 0 && <p className="muted small">{t('Barang tidak ditemukan.')}</p>}
+                {visibleProducts.length === 0 && (
+                  <p className="muted small">{formStore ? t('Barang tidak ditemukan.') : t('Pilih toko dulu supaya stoknya kelihatan.')}</p>
+                )}
                 {visibleProducts.map((p) => (
                   <button
                     type="button"
@@ -317,6 +380,29 @@ export default function RecordPage() {
             </label>
           </div>
         ) : (
+          <>
+          {isTransfer && (
+            <label className={`field ${errors.toStore ? 'invalid' : ''}`}>
+              <span>{t('Kirim ke toko')}</span>
+              <select
+                value={toStore}
+                onChange={(e) => {
+                  setToStore(e.target.value);
+                  clearError(setErrors, 'toStore');
+                }}
+              >
+                <option value="">{t('Pilih toko tujuan')}</option>
+                {stores
+                  .filter((s) => String(s.id) !== String(formStore))
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+              <FieldError msg={errors.toStore} />
+            </label>
+          )}
           <label className={`field ${errors.qty ? 'invalid' : ''}`}>
             <span>3. {t('Jumlah (pcs)')}</span>
             <input
@@ -332,6 +418,7 @@ export default function RecordPage() {
             />
             <FieldError msg={errors.qty} />
           </label>
+          </>
         )}
 
         <label className={`field ${errors.note ? 'invalid' : ''}`}>
@@ -398,6 +485,8 @@ export default function RecordPage() {
             <strong>{lastSaved.productName}</strong> ({lastSaved.productSku})
           </p>
           <dl className="success-detail">
+            <dt>{t('Toko')}</dt>
+            <dd>{lastSaved.storeName}</dd>
             <dt>{t('Jenis')}</dt>
             <dd>{t(MOVEMENT_TYPES[lastSaved.type].label)}</dd>
             {lastSaved.type !== 'STOK_OPNAME' && (

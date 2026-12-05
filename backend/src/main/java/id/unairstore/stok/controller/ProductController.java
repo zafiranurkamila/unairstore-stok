@@ -29,8 +29,9 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
-        return productService.list(includeInactive);
+    public List<ProductResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive,
+                                      @RequestParam(required = false) Long storeId) {
+        return productService.list(includeInactive, storeId);
     }
 
     @GetMapping("/categories")

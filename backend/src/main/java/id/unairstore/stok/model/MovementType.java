@@ -21,5 +21,9 @@ public enum MovementType {
     /** Penyesuaian hasil hitung fisik (khusus admin). */
     STOK_OPNAME,
     /** Perbaikan transaksi yang salah catat, dibuat otomatis setelah disetujui admin. */
-    KOREKSI
+    KOREKSI,
+    /** Barang dikirim dari gudang toko ini ke toko lain. */
+    TRANSFER_KELUAR,
+    /** Barang diterima di gudang toko ini dari toko lain. */
+    TRANSFER_MASUK
 }

@@ -196,6 +196,7 @@ export async function exportMovements(rows, format, filterInfo) {
       { header: t('Jumlah'), width: 9, align: 'right', numFmt: '#,##0' },
       { header: t('Stok gudang setelah'), width: 12, align: 'right', numFmt: '#,##0' },
       { header: t('Stok display setelah'), width: 12, align: 'right', numFmt: '#,##0' },
+      { header: t('Toko'), width: 14 },
       { header: t('Staff'), width: 20 },
       { header: t('Catatan'), width: 40, wrap: true },
     ];
@@ -214,6 +215,7 @@ export async function exportMovements(rows, format, filterInfo) {
         m.quantity,
         m.gudangAfter,
         m.displayAfter,
+        m.storeName || '',
         m.userName,
         m.note || '',
       ]),
@@ -227,7 +229,7 @@ export async function exportMovements(rows, format, filterInfo) {
   pdfTable(
     doc,
     startY,
-    [t('Waktu (WIB)'), t('Kode'), t('Nama barang'), t('Jenis'), t('Jumlah'), t('Gudang'), t('Display'), t('Staff'), t('Catatan')],
+    [t('Waktu (WIB)'), t('Kode'), t('Nama barang'), t('Jenis'), t('Jumlah'), t('Gudang'), t('Display'), t('Toko'), t('Staff'), t('Catatan')],
     rows.map((m) => [
       pdfDate(m.createdAt),
       m.productSku,
@@ -236,19 +238,21 @@ export async function exportMovements(rows, format, filterInfo) {
       num(m.quantity),
       num(m.gudangAfter),
       num(m.displayAfter),
+      m.storeName || '',
       m.userName,
       m.note || '-',
     ]),
     {
       0: { cellWidth: 27 },
       1: { cellWidth: 17 },
-      2: { cellWidth: 50 },
+      2: { cellWidth: 44 },
       3: { cellWidth: 30 },
       4: { cellWidth: 18, halign: 'right' },
       5: { cellWidth: 21, halign: 'right' },
       6: { cellWidth: 17, halign: 'right' },
-      7: { cellWidth: 30 },
-      8: { cellWidth: 'auto' },
+      7: { cellWidth: 22 },
+      8: { cellWidth: 26 },
+      9: { cellWidth: 'auto' },
     }
   );
   doc.save(`${file}.pdf`);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import NotificationBell from './NotificationBell.jsx';
+import StoreSwitcher from './StoreSwitcher.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth.jsx';
 import Icon from './Icon.jsx';
@@ -9,7 +10,7 @@ import { dateLocale, t } from '../i18n.js';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: 'home', end: true },
-  { to: '/catat', label: 'Catat Stok', icon: 'plus' },
+  { to: '/catat', label: 'Catat Stok', short: 'Catat', icon: 'plus' },
   { to: '/barang', label: 'Barang', icon: 'box' },
   { to: '/riwayat', label: 'Riwayat', icon: 'clock' },
   { to: '/staff', label: 'Staff', icon: 'users', admin: true },
@@ -104,6 +105,7 @@ export default function Layout() {
             <small>{today()}</small>
           </div>
           <div className="header-right">
+            <StoreSwitcher />
             <NotificationBell />
             {!onSettings && (
               <NavLink to="/pengaturan" className="user-chip">
@@ -116,6 +118,9 @@ export default function Layout() {
             )}
           </div>
         </header>
+        <div className="mobile-store">
+          <StoreSwitcher compact />
+        </div>
         <main className="content">
           <Outlet />
         </main>
@@ -125,7 +130,7 @@ export default function Layout() {
         {items.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}>
             <Icon name={n.icon} />
-            <span>{t(n.label)}</span>
+            <span>{t(n.short || n.label)}</span>
           </NavLink>
         ))}
       </nav>

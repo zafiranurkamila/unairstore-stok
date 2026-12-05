@@ -10,6 +10,7 @@ import id.unairstore.stok.model.MovementCorrection.Status;
 import id.unairstore.stok.model.MovementType;
 import id.unairstore.stok.model.Product;
 import id.unairstore.stok.model.StockMovement;
+import id.unairstore.stok.model.StoreStock;
 import id.unairstore.stok.repository.AppUserRepository;
 import id.unairstore.stok.repository.MovementCorrectionRepository;
 import id.unairstore.stok.repository.ProductRepository;
@@ -35,10 +36,13 @@ public class CorrectionService {
     private final MovementCorrectionRepository correctionRepository;
     private final ProductRepository productRepository;
     private final AppUserRepository userRepository;
+    private final StoreStockService storeStock;
 
     public CorrectionService(StockMovementRepository movementRepository,
                              MovementCorrectionRepository correctionRepository,
-                             ProductRepository productRepository, AppUserRepository userRepository) {
+                             ProductRepository productRepository, AppUserRepository userRepository,
+                             StoreStockService storeStock) {
+        this.storeStock = storeStock;
         this.movementRepository = movementRepository;
         this.correctionRepository = correctionRepository;
         this.productRepository = productRepository;
@@ -56,8 +60,9 @@ public class CorrectionService {
     @Transactional
     public CorrectionResponse request(Long movementId, CorrectionRequest req, CurrentUser current) {
         StockMovement m = findMovement(movementId);
-        if (m.getType() == MovementType.STOK_OPNAME || m.getType() == MovementType.KOREKSI) {
-            throw ApiException.badRequest("Stok opname dan koreksi tidak bisa dikoreksi lagi. Lakukan stok opname baru kalau perlu.");
+        if (m.getType() == MovementType.STOK_OPNAME || m.getType() == MovementType.KOREKSI
+                || m.getType() == MovementType.TRANSFER_KELUAR || m.getType() == MovementType.TRANSFER_MASUK) {
+            throw ApiException.badRequest("Stok opname, koreksi, dan kiriman antar toko tidak bisa dikoreksi. Lakukan stok opname kalau perlu.");
         }
         requireOwnerOrAdmin(m, current);
         if (m.isCorrected()) {
@@ -120,23 +125,22 @@ public class CorrectionService {
         if (m.isCorrected()) {
             throw ApiException.conflict("Transaksi ini sudah pernah dikoreksi");
         }
-        Product p = productRepository.findByIdForUpdate(m.getProduct().getId())
-                .orElseThrow(() -> ApiException.notFound("Barang tidak ditemukan"));
+        StoreStock ss = storeStock.lock(m.getProduct().getId(), m.getStore().getId());
+        Product p = ss.getProduct();
 
         int[] before = effect(m.getType(), m.getQuantity());
         int[] after = effect(m.getType(), c.getNewQuantity());
         int dg = after[0] - before[0];
         int dd = after[1] - before[1];
-        int gudang = p.getStockGudang() + dg;
-        int display = p.getStockDisplay() + dd;
+        int gudang = ss.getStockGudang() + dg;
+        int display = ss.getStockDisplay() + dd;
         if (gudang < 0 || display < 0) {
             boolean g = gudang < 0;
             throw ApiException.badRequest("Koreksi tidak bisa diterapkan: stok " + (g ? "gudang" : "display")
-                    + " " + p.getName() + " sekarang tinggal " + (g ? p.getStockGudang() : p.getStockDisplay())
+                    + " " + p.getName() + " sekarang tinggal " + (g ? ss.getStockGudang() : ss.getStockDisplay())
                     + ". Cek lagi stoknya atau lakukan stok opname.");
         }
-        p.setStockGudang(gudang);
-        p.setStockDisplay(display);
+        storeStock.setStock(ss, gudang, display);
 
         String what = c.getNewQuantity() == 0
                 ? label(m.getType()) + " " + m.getQuantity() + " pcs dibatalkan"
@@ -146,6 +150,7 @@ public class CorrectionService {
 
         StockMovement k = new StockMovement();
         k.setProduct(p);
+        k.setStore(m.getStore());
         k.setUser(c.getRequestedBy());
         k.setType(MovementType.KOREKSI);
         k.setQuantity(Math.abs(dg) + Math.abs(dd));
@@ -185,6 +190,8 @@ public class CorrectionService {
             case RUSAK_DISPLAY -> "Rusak di display";
             case STOK_OPNAME -> "Stok opname";
             case KOREKSI -> "Koreksi";
+            case TRANSFER_KELUAR -> "Kirim ke toko lain";
+            case TRANSFER_MASUK -> "Terima dari toko lain";
         };
     }
 

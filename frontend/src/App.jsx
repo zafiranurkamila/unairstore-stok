@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
+import { StoreProvider } from './store.jsx';
 import { t } from './i18n.js';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -27,7 +28,9 @@ export default function App() {
       <Route
         element={
           <RequireAuth>
-            <Layout />
+            <StoreProvider>
+              <Layout />
+            </StoreProvider>
           </RequireAuth>
         }
       >
