@@ -8,6 +8,7 @@ import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../component
 import { useToast } from '../toast.jsx';
 import SuccessDialog from '../components/SuccessDialog.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import Avatar from '../components/Avatar.jsx';
 
 export default function StaffPage() {
   const { user: me } = useAuth();
@@ -67,7 +68,7 @@ export default function StaffPage() {
         <ul className="m-list">
           {users.map((u) => (
             <li key={u.id} className={u.active ? '' : 'inactive'}>
-              <span className="avatar">{u.fullName.charAt(0).toUpperCase()}</span>
+              <Avatar role={u.role} />
               <div className="m-main">
                 <div className="m-top">
                   <strong>

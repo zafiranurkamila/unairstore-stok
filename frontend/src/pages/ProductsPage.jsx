@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, imgSrc } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { fmtNumber, fmtRupiah } from '../format.js';
@@ -54,7 +54,12 @@ export default function ProductsPage() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [status, setStatus] = useState('');
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState(searchParams.get('status') || '');
+  useEffect(() => {
+    const s = searchParams.get('status');
+    if (s) setStatus(s);
+  }, [searchParams]);
   const [showInactive, setShowInactive] = useState(false);
   const [view, setView] = useState(() => localStorage.getItem('stok_view') || 'grid');
   const [filterOpen, setFilterOpen] = useState(false);
