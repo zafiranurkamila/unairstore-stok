@@ -105,7 +105,7 @@ export default function HistoryPage() {
             <option value="">Semua barang</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.sku} — {p.name}
+                {p.name} ({p.sku})
               </option>
             ))}
           </select>
@@ -165,7 +165,31 @@ export default function HistoryPage() {
       </div>
 
       <div className="card flush">
-        <div className="table-wrap">
+        <ul className="m-list">
+          {!data && <li className="muted center">Memuat…</li>}
+          {data && data.items.length === 0 && <li className="muted center">Belum ada transaksi untuk filter ini.</li>}
+          {data &&
+            data.items.map((m) => (
+              <li key={m.id}>
+                <ProductImage url={m.productImageUrl} alt="" />
+                <div className="m-main">
+                  <div className="m-top">
+                    <strong>{m.productName}</strong>
+                    <span className="m-qty">{fmtNumber(m.quantity)} pcs</span>
+                  </div>
+                  <div className="m-top">
+                    <MovementBadge type={m.type} />
+                    <small className="muted">{fmtDateTime(m.createdAt)}</small>
+                  </div>
+                  <small className="muted block">
+                    Oleh {m.userName}. Stok jadi gudang {fmtNumber(m.gudangAfter)}, display {fmtNumber(m.displayAfter)}
+                  </small>
+                  {m.note && <small className="m-note">{m.note}</small>}
+                </div>
+              </li>
+            ))}
+        </ul>
+        <div className="table-wrap desktop-only">
           <table>
             <thead>
               <tr>

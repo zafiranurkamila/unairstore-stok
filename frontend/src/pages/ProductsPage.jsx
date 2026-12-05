@@ -10,6 +10,18 @@ import { FieldError, SubmitButton, hasErrors } from '../components/FormBits.jsx'
 import { useToast } from '../toast.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 
+function useIsPhone() {
+  const query = '(max-width: 760px)';
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setMatch(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return match;
+}
+
 const EMPTY = { sku: '', name: '', category: '', price: '', minStock: 5 };
 
 const STATUS = [
@@ -45,6 +57,8 @@ export default function ProductsPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [view, setView] = useState(() => localStorage.getItem('stok_view') || 'grid');
   const [filterOpen, setFilterOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const shownView = isPhone ? 'grid' : view;
   const [editing, setEditing] = useState(null); // null | 'new' | product
   const [confirming, setConfirming] = useState(null); // barang yang mau diaktif/nonaktifkan
 
@@ -190,7 +204,7 @@ export default function ProductsPage() {
             <div className="card empty">
               {products.length === 0 ? 'Belum ada barang. Admin bisa menambahkan lewat tombol "Tambah barang".' : 'Tidak ada barang yang cocok.'}
             </div>
-          ) : view === 'grid' ? (
+          ) : shownView === 'grid' ? (
             <div className="product-grid">
               {filtered.map((p) => (
                 <article key={p.id} className={`product-card ${p.active ? '' : 'inactive'}`}>

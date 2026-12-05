@@ -381,6 +381,18 @@ td .with-thumb { min-width: 220px; }
 .login-brand h1 { font-size: 1.6rem; }
 .login-brand p { margin: 0; color: var(--muted); font-size: 0.92rem; }
 
+/* ---------- Daftar kartu khusus HP ---------- */
+.m-list { display: none; list-style: none; margin: 0; padding: 0; }
+.m-list li { display: flex; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); align-items: flex-start; }
+.m-list li:first-child { border-top: 0; }
+.m-list li.inactive { opacity: 0.55; }
+.m-list li.center { justify-content: center; padding: 24px; }
+.m-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.m-top strong { font-size: 0.9rem; line-height: 1.3; min-width: 0; }
+.m-qty { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-note { color: var(--text); background: var(--soft); border-radius: 8px; padding: 4px 8px; font-size: 0.8rem; }
+
 /* ---------- Mobile ---------- */
 @media (max-width: 1000px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -397,35 +409,86 @@ td .with-thumb { min-width: 220px; }
 }
 
 @media (max-width: 760px) {
-  .shell { display: block; padding-bottom: 76px; }
+  body { font-size: 14px; }
+  .shell { display: block; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
   .sidebar, .header { display: none; }
   .topbar {
     display: flex; justify-content: space-between; align-items: center;
     position: sticky; top: 0; z-index: 20; padding: 10px 16px;
-    background: var(--surface); border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--border);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
+  .topbar .brand small { display: none; }
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
-  .main { padding: 16px 14px 32px; }
-  h1 { font-size: 1.3rem; }
+  .main { padding: 14px 14px 28px; }
+  h1 { font-size: 1.25rem; }
+  .page-head { margin-bottom: 14px; gap: 10px; }
+  .page-head p { font-size: 0.85rem; }
+  .page-head .btn { width: 100%; }
+
+  /* menu bawah */
   .bottom-nav {
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
     background: var(--surface); border-top: 1px solid var(--border);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   }
-  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 4px; text-decoration: none; color: var(--muted); font-size: 0.7rem; font-weight: 700; border-radius: 10px; }
+  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; text-decoration: none; color: var(--muted); font-size: 0.68rem; font-weight: 600; border-radius: 10px; white-space: nowrap; }
   .bottom-nav a.active { color: var(--navy); background: var(--gold-50); }
   .bottom-nav a.active svg { color: var(--gold-600); }
-  .form-row { grid-template-columns: 1fr; }
+
+  /* input 16px supaya iPhone tidak otomatis zoom */
+  input, select, textarea { font-size: 16px; padding: 11px 12px; }
+  .form-row { grid-template-columns: minmax(0, 1fr); }
   .field-check { padding-top: 0; }
-  .page-head { align-items: stretch; }
-  .page-head .btn { width: 100%; }
-  .toolbar select { flex: 1; }
-  .stat-value { font-size: 1.3rem; }
-  .card { padding: 16px; }
-  .product-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card { padding: 14px; border-radius: 14px; margin-bottom: 14px; }
+  .btn { padding: 10px 14px; }
+
+  /* dashboard */
+  .stats { gap: 10px; margin-bottom: 10px; }
+  .stat { padding: 12px 14px; }
+  .stat-label { font-size: 0.76rem; }
+  .stat-value { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .small-stats .stat-value { font-size: 1rem; }
+  .grid-2 { gap: 14px; }
+
+  /* barang */
+  .catalog-bar .search { flex-basis: 100%; }
+  .catalog-bar .filter-toggle { flex: 1; }
+  .view-toggle { display: none; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .product-img .cat { display: none; }
   .product-body { padding: 10px; gap: 6px; }
-  .product-body h3 { font-size: 0.86rem; }
+  .product-body h3 { font-size: 0.84rem; }
+  .product-meta { flex-direction: column; align-items: flex-start; gap: 0; }
+  .product-meta .price { font-size: 0.88rem; }
+  .stock-split div { padding: 5px 7px; }
+  .stock-split strong { font-size: 0.92rem; }
   .product-actions { flex-wrap: wrap; }
-  .picker-list { grid-template-columns: 1fr; }
+  .product-actions .btn.primary { flex-basis: 100%; }
+  .product-actions .btn { padding: 7px 8px; }
+
+  /* catat stok */
+  .type-chips { gap: 6px; }
+  .type-chip { padding: 8px 12px; font-size: 0.84rem; }
+  .picker-list { grid-template-columns: minmax(0, 1fr); max-height: 300px; }
+  .preview { gap: 16px; }
+
+  /* riwayat & staff: kartu, bukan tabel */
+  .m-list { display: block; }
+  .desktop-only { display: none; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .filters > .field:first-child { grid-column: 1 / -1; }
+  .pager { flex-wrap: wrap; justify-content: center; }
+  .pager .muted { order: -1; flex-basis: 100%; text-align: center; }
+
+  /* jendela form muncul dari bawah */
+  .modal-backdrop { place-items: end center; padding: 0; }
+  .modal { max-width: none; border-radius: 20px 20px 0 0; max-height: 92vh; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); animation: sheet-in 0.2s ease-out; }
+  .success-dialog { border-radius: 20px 20px 0 0; }
+  .form-actions { flex-direction: column-reverse; }
+  .form-actions .btn { width: 100%; }
+  .form-actions .btn[style] { margin-right: 0 !important; }
+  .image-field .preview-img { width: 72px; height: 72px; }
 }
+@keyframes sheet-in { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }

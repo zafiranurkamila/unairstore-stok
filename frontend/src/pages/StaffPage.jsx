@@ -35,7 +35,29 @@ export default function StaffPage() {
       {error && <div className="alert error">{error}</div>}
 
       <div className="card flush">
-        <div className="table-wrap">
+        <ul className="m-list">
+          {users.map((u) => (
+            <li key={u.id} className={u.active ? '' : 'inactive'}>
+              <span className="avatar">{u.fullName.charAt(0).toUpperCase()}</span>
+              <div className="m-main">
+                <div className="m-top">
+                  <strong>
+                    {u.fullName}
+                    {u.id === me.id && <small className="muted"> (kamu)</small>}
+                  </strong>
+                  <button className="btn small" onClick={() => setEditing(u)}>
+                    Edit
+                  </button>
+                </div>
+                <small className="muted block">
+                  {u.username}, {u.role === 'ADMIN' ? 'Admin' : 'Staff'}
+                </small>
+                <div>{u.active ? <span className="pill ok">Aktif</span> : <span className="pill">Nonaktif</span>}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="table-wrap desktop-only">
           <table>
             <thead>
               <tr>
