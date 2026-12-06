@@ -308,7 +308,10 @@ select:not([multiple]) {
 .search input { padding-left: 38px; background: var(--surface); }
 
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-.filters .quick { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; }
+.filters .quick { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; }
+.filters .apply-btn { margin-left: auto; }
+.filters .apply-btn:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 760px) { .filters .apply-btn { margin-left: 0; width: 100%; justify-content: center; } }
 
 .type-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .type-chip {

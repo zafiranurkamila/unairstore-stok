@@ -99,14 +99,24 @@ export default function HistoryPage() {
     );
   }
 
-  const set = (k) => (e) => {
+  // isian filter baru dipakai setelah tombol Terapkan ditekan
+  const [draft, setDraft] = useState(filters);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(filters);
+  const set = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }));
+
+  function applyFilters(next = draft) {
+    if (next.from && next.to && next.from > next.to) {
+      setError(t('Tanggal awal tidak boleh setelah tanggal akhir'));
+      return;
+    }
+    setError('');
     setPage(0);
-    setFilters({ ...filters, [k]: e.target.value });
-  };
+    setDraft(next);
+    setFilters(next);
+  }
 
   function quickRange(days) {
-    setPage(0);
-    setFilters({ ...filters, from: todayWib(-days), to: todayWib() });
+    applyFilters({ ...draft, from: todayWib(-days), to: todayWib() });
   }
 
   function describeFilters() {
@@ -144,7 +154,7 @@ export default function HistoryPage() {
       <div className="card filters">
         <label className="field">
           <span>{t('Barang')}</span>
-          <Select value={filters.productId} onChange={set('productId')}>
+          <Select value={draft.productId} onChange={set('productId')}>
             <option value="">{t('Semua barang')}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
@@ -155,7 +165,7 @@ export default function HistoryPage() {
         </label>
         <label className="field">
           <span>{t('Jenis')}</span>
-          <Select value={filters.type} onChange={set('type')}>
+          <Select value={draft.type} onChange={set('type')}>
             <option value="">{t('Semua jenis')}</option>
             {Object.entries(MOVEMENT_TYPES).map(([k, mt]) => (
               <option key={k} value={k}>
@@ -167,7 +177,7 @@ export default function HistoryPage() {
         {isAdmin && (
           <label className="field">
             <span>{t('Staff')}</span>
-            <Select value={filters.userId} onChange={set('userId')}>
+            <Select value={draft.userId} onChange={set('userId')}>
               <option value="">{t('Semua staff')}</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -179,11 +189,11 @@ export default function HistoryPage() {
         )}
         <label className="field">
           <span>{t('Dari tanggal')}</span>
-          <DateInput value={filters.from} onChange={set('from')} />
+          <DateInput value={draft.from} onChange={set('from')} />
         </label>
         <label className="field">
           <span>{t('Sampai tanggal')}</span>
-          <DateInput value={filters.to} onChange={set('to')} />
+          <DateInput value={draft.to} onChange={set('to')} />
         </label>
         <div className="quick">
           <button className="btn small ghost" onClick={() => quickRange(0)}>
@@ -195,14 +205,11 @@ export default function HistoryPage() {
           <button className="btn small ghost" onClick={() => quickRange(29)}>
             {t('30 hari')}
           </button>
-          <button
-            className="btn small ghost"
-            onClick={() => {
-              setPage(0);
-              setFilters({ productId: '', type: '', userId: '', from: '', to: '' });
-            }}
-          >
+          <button className="btn small ghost" onClick={() => applyFilters({ productId: '', type: '', userId: '', from: '', to: '' })}>
             {t('Reset')}
+          </button>
+          <button className={`btn primary apply-btn ${dirty ? 'pulse' : ''}`} onClick={() => applyFilters()} disabled={!dirty}>
+            <Icon name="filter" size={16} /> {t('Terapkan filter')}
           </button>
         </div>
       </div>
@@ -336,8 +343,7 @@ export default function HistoryPage() {
           }}
           onProductHistory={(m) => {
             setDetail(null);
-            setPage(0);
-            setFilters({ productId: String(m.productId), type: '', userId: '', from: '', to: '' });
+            applyFilters({ productId: String(m.productId), type: '', userId: '', from: '', to: '' });
           }}
           onClose={() => setDetail(null)}
         />
