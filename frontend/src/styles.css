@@ -89,7 +89,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .avatar.admin { background: var(--gold); color: #fff; }
 .avatar-link { display: grid; border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
 button.user-chip { border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.account-menu { position: relative; }
+.account-menu { position: relative; display: flex; }
 .account-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: 230px; padding: 6px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 12px 32px rgba(30, 25, 10, 0.14);
@@ -133,7 +133,7 @@ button.user-chip { border: 0; background: transparent; font: inherit; color: inh
 .icon-circle:hover, .icon-circle.on { color: var(--text); background: var(--soft); }
 
 /* ---------- Panel notifikasi ---------- */
-.notif { position: relative; }
+.notif { position: relative; display: flex; }
 .notif-panel {
   position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: 380px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
@@ -183,7 +183,10 @@ button.user-chip { border: 0; background: transparent; font: inherit; color: inh
 .header-greet strong { display: block; font-size: 0.98rem; }
 .header-greet small { color: var(--muted); font-size: 0.82rem; }
 .header-right { display: flex; align-items: center; gap: 10px; }
-.header .user-chip { flex: none; padding: 6px 10px 6px 6px; border-radius: 12px; }
+.header .user-chip { flex: none; height: 42px; padding: 3px 12px 3px 3px; border-radius: 999px; }
+/* header kanan: toko, lonceng, dan akun sama tinggi dan sejajar di tengah */
+.header .header-right .icon-circle { width: 42px; height: 42px; }
+.header .header-right .store-switch { height: 42px; }
 .header .user-chip:hover { background: var(--soft); }
 .header .user-chip strong { font-weight: 600; font-size: 0.86rem; }
 .content { max-width: 1280px; width: 100%; margin: 0 auto; }
@@ -523,7 +526,7 @@ td .with-thumb { min-width: 220px; }
 }
 
 /* ---------- Pilihan toko ---------- */
-.store-switch-wrap { position: relative; display: inline-block; }
+.store-switch-wrap { position: relative; display: flex; }
 .store-switch {
   display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; height: 42px; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface); color: var(--navy); font: inherit; font-weight: 600; font-size: 0.88rem;
