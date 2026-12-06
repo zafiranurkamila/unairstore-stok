@@ -3,6 +3,7 @@ package id.unairstore.stok.controller;
 import id.unairstore.stok.dto.Dtos.ChangePasswordRequest;
 import id.unairstore.stok.dto.Dtos.LoginRequest;
 import id.unairstore.stok.dto.Dtos.LoginResponse;
+import id.unairstore.stok.dto.Dtos.UpdateProfileRequest;
 import id.unairstore.stok.dto.Dtos.UserResponse;
 import id.unairstore.stok.security.SecurityUtils;
 import id.unairstore.stok.service.AuthService;
@@ -28,6 +29,11 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me() {
         return authService.me(SecurityUtils.currentUser().id());
+    }
+
+    @PutMapping("/me")
+    public UserResponse updateProfile(@Valid @RequestBody UpdateProfileRequest req) {
+        return authService.updateProfile(SecurityUtils.currentUser().id(), req);
     }
 
     @PostMapping("/change-password")

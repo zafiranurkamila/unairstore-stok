@@ -82,10 +82,11 @@ export default function ProductsPage() {
   const [status, setStatus] = useState(searchParams.get('status') || '');
   useEffect(() => {
     const s = searchParams.get('status');
-    if (s) {
-      setStatus(s);
+    const q = searchParams.get('q');
+    if (s || q) {
+      setStatus(s || '');
       setCategory('');
-      setQuery('');
+      setQuery(q || '');
       setSearchParams({}, { replace: true }); // filter dari notifikasi cukup dipakai sekali
     }
   }, [searchParams, setSearchParams]);

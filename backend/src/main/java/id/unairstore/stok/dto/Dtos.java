@@ -74,6 +74,11 @@ public final class Dtos {
             Long storeId) {
     }
 
+    public record UpdateProfileRequest(
+            @NotBlank(message = "Nama lengkap wajib diisi")
+            @Size(max = 100, message = "Nama lengkap maksimal 100 karakter") String fullName) {
+    }
+
     public record ChangePasswordRequest(
             @NotBlank(message = "Password lama wajib diisi") String oldPassword,
             @NotBlank(message = "Password baru wajib diisi")

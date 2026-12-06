@@ -19,4 +19,8 @@ public interface MovementCorrectionRepository extends JpaRepository<MovementCorr
     boolean existsByMovement_IdAndStatus(Long movementId, Status status);
 
     long countByStatus(Status status);
+
+    /** Koreksi milik satu staff yang sudah diputuskan admin, terbaru dulu (untuk notifikasi). */
+    @EntityGraph(attributePaths = {"movement", "movement.product", "movement.user", "movement.store", "requestedBy", "reviewedBy"})
+    List<MovementCorrection> findTop10ByRequestedBy_IdAndStatusInOrderByReviewedAtDesc(Long userId, Collection<Status> statuses);
 }

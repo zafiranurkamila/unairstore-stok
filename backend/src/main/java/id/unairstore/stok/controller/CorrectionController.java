@@ -26,6 +26,12 @@ public class CorrectionController {
         return correctionService.pending(SecurityUtils.currentUser());
     }
 
+    /** Koreksi milikku yang sudah disetujui atau ditolak admin. */
+    @GetMapping("/mine")
+    public List<CorrectionResponse> mine() {
+        return correctionService.mine(SecurityUtils.currentUser());
+    }
+
     @GetMapping("/pending/count")
     public Map<String, Long> countPending() {
         return Map.of("count", correctionService.countPending(SecurityUtils.currentUser()));

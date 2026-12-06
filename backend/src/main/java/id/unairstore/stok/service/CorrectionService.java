@@ -88,6 +88,13 @@ public class CorrectionService {
     }
 
     @Transactional(readOnly = true)
+    public List<CorrectionResponse> mine(CurrentUser current) {
+        return correctionRepository.findTop10ByRequestedBy_IdAndStatusInOrderByReviewedAtDesc(
+                        current.id(), List.of(Status.APPROVED, Status.REJECTED)).stream()
+                .map(CorrectionResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<CorrectionResponse> pending(CurrentUser current) {
         requireAdmin(current);
         return correctionRepository.findByStatusOrderByCreatedAtAsc(Status.PENDING).stream()

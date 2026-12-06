@@ -55,9 +55,9 @@ export default function Layout() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
   const roleLabel = user.role === 'ADMIN' ? t('Admin') : t('Staff');
-  // di halaman Pengaturan profil sudah tampil di isi halaman, jadi di header cukup notifikasi
+  // di halaman Profil dan Pengaturan, header cukup notifikasi
   const { pathname } = useLocation();
-  const onSettings = pathname === '/pengaturan' || pathname === '/akun';
+  const onSettings = ['/pengaturan', '/akun', '/profil'].includes(pathname);
 
   return (
     <div className="shell">
@@ -89,7 +89,7 @@ export default function Layout() {
         <div className="header-right">
           <NotificationBell />
           {!onSettings && (
-            <NavLink to="/pengaturan" aria-label={t('Pengaturan')} className="avatar-link">
+            <NavLink to="/profil" aria-label={t('Profil saya')} className="avatar-link">
               <Avatar role={user.role} size={34} />
             </NavLink>
           )}
@@ -108,7 +108,7 @@ export default function Layout() {
             <StoreSwitcher />
             <NotificationBell />
             {!onSettings && (
-              <NavLink to="/pengaturan" className="user-chip">
+              <NavLink to="/profil" className="user-chip">
                 <Avatar role={user.role} />
                 <span>
                   <strong>{user.fullName}</strong>

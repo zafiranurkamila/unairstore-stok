@@ -3,6 +3,7 @@ package id.unairstore.stok.service;
 import id.unairstore.stok.dto.Dtos.ChangePasswordRequest;
 import id.unairstore.stok.dto.Dtos.LoginRequest;
 import id.unairstore.stok.dto.Dtos.LoginResponse;
+import id.unairstore.stok.dto.Dtos.UpdateProfileRequest;
 import id.unairstore.stok.dto.Dtos.UserResponse;
 import id.unairstore.stok.exception.ApiException;
 import id.unairstore.stok.model.AppUser;
@@ -42,6 +43,14 @@ public class AuthService {
         return userRepository.findById(userId)
                 .map(UserResponse::from)
                 .orElseThrow(() -> ApiException.notFound("User tidak ditemukan"));
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest req) {
+        AppUser user = userRepository.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("User tidak ditemukan"));
+        user.setFullName(req.fullName().trim());
+        return UserResponse.from(user);
     }
 
     @Transactional

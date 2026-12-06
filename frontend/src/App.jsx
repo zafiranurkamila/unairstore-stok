@@ -10,6 +10,7 @@ import LabelPage from './pages/LabelPage.jsx';
 import RecordPage from './pages/RecordPage.jsx';
 import HistoryPage from './pages/HistoryPage.jsx';
 import StaffPage from './pages/StaffPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 
 function RequireAuth({ children, adminOnly = false }) {
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="riwayat" element={<HistoryPage />} />
         <Route path="akun" element={<AccountPage />} />
         <Route path="pengaturan" element={<AccountPage />} />
+        <Route path="profil" element={<ProfilePage />} />
         <Route
           path="staff"
           element={

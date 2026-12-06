@@ -1,21 +1,20 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../toast.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
-import Avatar from '../components/Avatar.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import { fmtNumber } from '../format.js';
 import { getLang, setLang, t } from '../i18n.js';
 
-/** Halaman Pengaturan: profil, bahasa, ganti password, dan keluar. */
+/** Halaman Pengaturan: bahasa, tautan ke profil, reset stok (admin), dan keluar. */
 export default function AccountPage() {
   const { user, logout, isAdmin } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const lang = getLang();
 
   return (
@@ -28,16 +27,6 @@ export default function AccountPage() {
       </div>
 
       <div className="settings">
-        <section className="card profile-card">
-          <Avatar role={user.role} size={56} />
-          <div>
-            <strong>{user.fullName}</strong>
-            <small className="muted block">
-              {user.username}, {user.role === 'ADMIN' ? t('Admin') : t('Staff')}
-            </small>
-          </div>
-        </section>
-
         <section className="card flush settings-list">
           <div className="settings-row">
             <span className="settings-icon">
@@ -57,23 +46,18 @@ export default function AccountPage() {
             </div>
           </div>
 
-          <button type="button" className="settings-row clickable" onClick={() => setShowPassword((s) => !s)} aria-expanded={showPassword}>
+          <Link to="/profil" className="settings-row clickable">
             <span className="settings-icon">
-              <Icon name="lock" size={18} />
+              <Icon name="user" size={18} />
             </span>
             <div className="settings-text">
-              <strong>{t('Ganti password')}</strong>
-              <small>{t('Perbarui password untuk masuk ke aplikasi')}</small>
+              <strong>{t('Profil saya')}</strong>
+              <small>{t('Ubah nama dan password akun')}</small>
             </div>
-            <span className={`chevron ${showPassword ? 'open' : ''}`}>
+            <span className="chevron">
               <Icon name="chevron-right" size={18} />
             </span>
-          </button>
-          {showPassword && (
-            <div className="settings-panel">
-              <ChangePasswordForm onDone={() => setShowPassword(false)} />
-            </div>
-          )}
+          </Link>
 
           {isAdmin && (
             <button type="button" className="settings-row clickable danger" onClick={() => setResetOpen(true)}>
@@ -115,7 +99,7 @@ export default function AccountPage() {
   );
 }
 
-function ChangePasswordForm({ onDone }) {
+export function ChangePasswordForm({ onDone }) {
   const toast = useToast();
   const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
   const [errors, setErrors] = useState({});
