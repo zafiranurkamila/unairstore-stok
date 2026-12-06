@@ -7,6 +7,7 @@ export const MOVEMENT_TYPES = {
   RUSAK_DISPLAY: { label: 'Rusak di display', hint: 'Barang rusak atau hilang, stok display berkurang', tone: 'bad', admin: false },
   STOK_OPNAME: { label: 'Stok opname', hint: 'Samakan dengan hasil hitung fisik', tone: 'adjust', admin: true },
   // dibuat otomatis oleh sistem setelah koreksi disetujui, tidak bisa dipilih di form Catat Stok
+  PESANAN: { label: 'Pesanan keluar', hint: 'Barang diambil dari gudang untuk pesanan, mis. pesanan sivitas', tone: 'out', admin: false },
   TRANSFER_KELUAR: { label: 'Kirim ke toko lain', hint: 'Barang dari gudang toko ini dikirim ke gudang toko lain', tone: 'move', system: true },
   TRANSFER_MASUK: { label: 'Terima dari toko lain', hint: 'Barang kiriman toko lain masuk ke gudang', tone: 'in', system: true },
   KOREKSI: { label: 'Koreksi', hint: 'Perbaikan transaksi yang salah catat', tone: 'fix', admin: true, system: true },
@@ -27,6 +28,7 @@ export function previewStock(type, gudang, display, qty, countGudang, countDispl
       return q > display ? null : { gudang, display: display - q };
     case 'RUSAK_GUDANG':
     case 'TRANSFER':
+    case 'PESANAN':
       return q > gudang ? null : { gudang: gudang - q, display };
     case 'STOK_OPNAME':
       return { gudang: Number(countGudang) || 0, display: Number(countDisplay) || 0 };

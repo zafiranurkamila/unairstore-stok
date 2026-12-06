@@ -103,7 +103,7 @@ export default function RecordPage() {
       else if (!Number.isInteger(n) || n < 1) e.qty = t('Jumlah harus bilangan bulat minimal 1');
       else if (n > 100000) e.qty = t('Jumlah terlalu besar');
       else if (product && !preview) {
-        const where = ['PINDAH_DISPLAY', 'RUSAK_GUDANG', 'TRANSFER'].includes(type) ? 'gudang' : 'display';
+        const where = ['PINDAH_DISPLAY', 'RUSAK_GUDANG', 'TRANSFER', 'PESANAN'].includes(type) ? 'gudang' : 'display';
         const avail = where === 'gudang' ? product.stockGudang : product.stockDisplay;
         e.qty = t('Stok {where} hanya {n}, tidak cukup', { where: t(where), n: avail });
       }

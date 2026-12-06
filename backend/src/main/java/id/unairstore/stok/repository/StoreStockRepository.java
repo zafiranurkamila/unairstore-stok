@@ -20,6 +20,7 @@ public interface StoreStockRepository extends JpaRepository<StoreStock, Long> {
     @Query("select s from StoreStock s where s.store.id = :storeId")
     List<StoreStock> findByStore(@Param("storeId") Long storeId);
 
-    @Query("select s from StoreStock s join fetch s.store where s.stockGudang > 0 or s.stockDisplay > 0")
+    @Query("select s from StoreStock s join fetch s.store where s.stockGudang > 0 or s.stockDisplay > 0 " +
+           "order by s.store.sortOrder, s.store.name")
     List<StoreStock> findNonZero();
 }

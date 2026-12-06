@@ -112,7 +112,7 @@ public class StockService {
                     requireEnough(display, qty, "display", p);
                     display -= qty;
                 }
-                case RUSAK_GUDANG -> {
+                case RUSAK_GUDANG, PESANAN -> {
                     requireEnough(gudang, qty, "gudang", p);
                     gudang -= qty;
                 }

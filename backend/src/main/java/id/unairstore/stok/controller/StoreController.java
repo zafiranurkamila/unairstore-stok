@@ -1,5 +1,6 @@
 package id.unairstore.stok.controller;
 
+import id.unairstore.stok.dto.Dtos.StockLocation;
 import id.unairstore.stok.dto.Dtos.StoreResponse;
 import id.unairstore.stok.service.StoreStockService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,12 @@ public class StoreController {
 
     public StoreController(StoreStockService storeStockService) {
         this.storeStockService = storeStockService;
+    }
+
+    /** Semua lokasi yang masih punya stok, per barang. */
+    @GetMapping("/stock")
+    public List<StockLocation> stockLocations() {
+        return storeStockService.locations();
     }
 
     @GetMapping

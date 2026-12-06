@@ -43,6 +43,24 @@ function statusOf(p) {
   return 'aman';
 }
 
+/** Barang ini ada di mana saja: daftar lokasi beserta jumlahnya. */
+function StockLocations({ list, current }) {
+  if (!list || list.length === 0) return <small className="muted locs-empty">{t('Belum ada stok di lokasi mana pun')}</small>;
+  return (
+    <div className="locs" aria-label={t('Lokasi stok')}>
+      {list.map((l) => (
+        <span
+          key={l.storeId}
+          className={`loc ${String(l.storeId) === String(current) ? 'here' : ''}`}
+          title={t('Gudang {g}, display {d}', { g: l.stockGudang, d: l.stockDisplay })}
+        >
+          {l.storeName} <strong>{fmtNumber(l.stockGudang + l.stockDisplay)}</strong>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function StatusPill({ p }) {
   if (!p.active) return <span className="pill">{t('Nonaktif')}</span>;
   const s = statusOf(p);
@@ -79,6 +97,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState(null); // null | 'new' | product
   const [confirming, setConfirming] = useState(null); // barang yang mau diaktif/nonaktifkan
   const [scanning, setScanning] = useState(false);
+  const [locations, setLocations] = useState({}); // productId -> daftar lokasi yang punya stok
 
   const load = useCallback(() => {
     setLoading(true);
@@ -89,6 +108,16 @@ export default function ProductsPage() {
   }, [showInactive, storeId]);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    api('/api/stores/stock')
+      .then((rows) => {
+        const map = {};
+        rows.forEach((r) => (map[r.productId] = map[r.productId] || []).push(r));
+        setLocations(map);
+      })
+      .catch(() => {});
+  }, [products]);
 
   function changeView(v) {
     setView(v);
@@ -308,6 +337,7 @@ export default function ProductsPage() {
                         <strong>{fmtNumber(p.stockDisplay)}</strong>
                       </div>
                     </div>
+                    <StockLocations list={locations[p.id]} current={storeId} />
                     <div className="product-actions">
                       {p.active && (
                         <Link className="btn small primary" to={`/catat?productId=${p.id}`}>
@@ -339,6 +369,7 @@ export default function ProductsPage() {
                       <th className="num">{t('Gudang')}</th>
                       <th className="num">{t('Display')}</th>
                       <th className="num">{t('Total')}</th>
+                      <th>{t('Ada di')}</th>
                       <th>{t('Status')}</th>
                       <th aria-label={t('Aksi')} />
                     </tr>
@@ -361,6 +392,9 @@ export default function ProductsPage() {
                         <td className="num">{fmtNumber(p.stockDisplay)}</td>
                         <td className="num">
                           <strong>{fmtNumber(p.totalStock)}</strong>
+                        </td>
+                        <td>
+                          <StockLocations list={locations[p.id]} current={storeId} />
                         </td>
                         <td>
                           <StatusPill p={p} />

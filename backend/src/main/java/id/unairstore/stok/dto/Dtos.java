@@ -42,6 +42,10 @@ public final class Dtos {
 
     // ---------- Store ----------
 
+    /** Stok satu barang di satu lokasi (dipakai untuk "barang ini ada di mana saja"). */
+    public record StockLocation(Long productId, Long storeId, String storeName, int stockGudang, int stockDisplay) {
+    }
+
     public record StoreResponse(Long id, String code, String name) {
         public static StoreResponse from(Store s) {
             return new StoreResponse(s.getId(), s.getCode(), s.getName());

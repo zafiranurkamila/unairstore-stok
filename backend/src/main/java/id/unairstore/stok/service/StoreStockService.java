@@ -9,7 +9,9 @@ import id.unairstore.stok.repository.StoreRepository;
 import id.unairstore.stok.repository.StoreStockRepository;
 import id.unairstore.stok.security.CurrentUser;
 import org.springframework.jdbc.core.JdbcTemplate;
+import id.unairstore.stok.dto.Dtos.StockLocation;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -79,6 +81,14 @@ public class StoreStockService {
             out.put(s.getProduct().getId(), new int[]{s.getStockGudang(), s.getStockDisplay()});
         }
         return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<StockLocation> locations() {
+        return storeStockRepository.findNonZero().stream()
+                .map(s -> new StockLocation(s.getProduct().getId(), s.getStore().getId(), s.getStore().getName(),
+                        s.getStockGudang(), s.getStockDisplay()))
+                .toList();
     }
 
     public List<Store> activeStores() {

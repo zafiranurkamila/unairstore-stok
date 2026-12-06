@@ -12,7 +12,7 @@ create table if not exists stores (
     active     boolean      not null default true
 );
 insert into stores (code, name, sort_order) values
-  ('ASEEC', 'ASEEC Tower', 1), ('PLAZA', 'Plaza', 2), ('REKTORAT', 'Rektorat', 3), ('FKG', 'FKG', 4)
+  ('PUSAT', 'Gudang Pusat (Plaza)', 0), ('ASEEC', 'ASEEC Tower', 1), ('PLAZA', 'Plaza', 2), ('REKTORAT', 'Rektorat', 3), ('FKG', 'FKG', 4)
 on conflict (code) do nothing;
 
 -- Pengguna aplikasi (admin & staff)
@@ -65,7 +65,7 @@ create table if not exists stock_movements (
     type          varchar(20) not null check (type in
                   ('MASUK','PINDAH_DISPLAY','KEMBALI_GUDANG','TERJUAL',
                    'RUSAK_GUDANG','RUSAK_DISPLAY','STOK_OPNAME','KOREKSI',
-                   'TRANSFER_KELUAR','TRANSFER_MASUK')),
+                   'TRANSFER_KELUAR','TRANSFER_MASUK','PESANAN')),
     quantity      integer     not null check (quantity >= 0),
     gudang_after  integer     not null,
     display_after integer     not null,

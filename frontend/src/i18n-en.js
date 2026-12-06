@@ -455,6 +455,12 @@ export const EN = {
   "Toko tujuan harus berbeda dengan toko asal": "The destination store must be different from the source store",
   "Akunmu belum ditempatkan di toko mana pun, hubungi admin": "Your account isn't assigned to a store yet, contact your admin",
   "Toko tidak ditemukan": "Store not found",
+  // Lokasi stok & pesanan
+  "Ada di": "Located at",
+  "Belum ada stok di lokasi mana pun": "No stock at any location yet",
+  "Lokasi stok": "Stock locations",
+  "Pesanan keluar": "Order out",
+  "Barang diambil dari gudang untuk pesanan, mis. pesanan sivitas": "Items taken from the warehouse for an order, e.g. a campus order",
 };
 
 // Pesan server yang berisi nama atau angka

@@ -25,5 +25,7 @@ public enum MovementType {
     /** Barang dikirim dari gudang toko ini ke toko lain. */
     TRANSFER_KELUAR,
     /** Barang diterima di gudang toko ini dari toko lain. */
-    TRANSFER_MASUK
+    TRANSFER_MASUK,
+    /** Barang keluar dari gudang untuk pesanan (mis. pesanan sivitas di gudang pusat). */
+    PESANAN
 }

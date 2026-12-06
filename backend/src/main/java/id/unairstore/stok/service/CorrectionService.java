@@ -175,7 +175,7 @@ public class CorrectionService {
             case PINDAH_DISPLAY -> new int[]{-q, q};
             case KEMBALI_GUDANG -> new int[]{q, -q};
             case TERJUAL, RUSAK_DISPLAY -> new int[]{0, -q};
-            case RUSAK_GUDANG -> new int[]{-q, 0};
+            case RUSAK_GUDANG, PESANAN -> new int[]{-q, 0};
             default -> throw ApiException.badRequest("Jenis transaksi ini tidak bisa dikoreksi");
         };
     }
@@ -192,6 +192,7 @@ public class CorrectionService {
             case KOREKSI -> "Koreksi";
             case TRANSFER_KELUAR -> "Kirim ke toko lain";
             case TRANSFER_MASUK -> "Terima dari toko lain";
+            case PESANAN -> "Pesanan keluar";
         };
     }
 
