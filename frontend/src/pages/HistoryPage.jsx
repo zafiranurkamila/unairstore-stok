@@ -215,7 +215,7 @@ export default function HistoryPage() {
           <button className="btn small ghost" onClick={() => applyFilters({ productId: '', type: '', userId: '', from: '', to: '' })}>
             {t('Reset')}
           </button>
-          <button className={`btn primary apply-btn ${dirty ? 'pulse' : ''}`} onClick={() => applyFilters()} disabled={!dirty}>
+          <button className="btn small primary apply-btn" onClick={() => applyFilters()} disabled={!dirty}>
             <Icon name="filter" size={16} /> {t('Terapkan filter')}
           </button>
         </div>
