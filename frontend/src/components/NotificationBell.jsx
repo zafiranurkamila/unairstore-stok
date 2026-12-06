@@ -26,15 +26,13 @@ function timeAgo(iso) {
   return t('{n} hari lalu', { n: Math.floor(diff / 86400) });
 }
 
-const productLink = (name) => `/barang?q=${encodeURIComponent(name)}`;
-
 /**
  * Lonceng notifikasi:
  * - stok habis / menipis (ringkasan),
  * - admin: permintaan koreksi yang menunggu izin,
  * - staff: koreksi yang sudah disetujui atau ditolak admin,
  * - update stok terbaru dari orang lain.
- * Setiap notifikasi membuka halaman barang atau riwayat yang terkait.
+ * Notifikasi transaksi membuka rincian riwayatnya, notifikasi stok membuka halaman Barang.
  */
 export default function NotificationBell() {
   const location = useLocation();
@@ -110,7 +108,7 @@ export default function NotificationBell() {
           ? t('{product}: batalkan transaksi', { product: c.productName })
           : t('{product}: {a} jadi {b} pcs', { product: c.productName, a: c.oldQuantity, b: c.newQuantity }),
       time: c.createdAt,
-      to: '/riwayat',
+      to: `/riwayat?id=${c.movementId}`,
       unread: true,
     });
   });
@@ -123,7 +121,7 @@ export default function NotificationBell() {
       title: ok ? t('Koreksimu disetujui admin') : t('Koreksimu ditolak admin'),
       text: `${c.productName}${c.reviewNote ? `, ${c.reviewNote}` : ''}`,
       time: c.reviewedAt,
-      to: '/riwayat',
+      to: `/riwayat?id=${c.movementId}`,
       unread: isNew(c.reviewedAt),
     });
   });
@@ -139,7 +137,7 @@ export default function NotificationBell() {
         qty: fmtNumber(m.quantity),
       }) + (storeId ? '' : ` ${t('di')} ${m.storeName}`),
       time: m.createdAt,
-      to: productLink(m.productName),
+      to: `/riwayat?id=${m.id}`,
       unread: !self && isNew(m.createdAt),
     });
   });

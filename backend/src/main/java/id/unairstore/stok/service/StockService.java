@@ -1,5 +1,7 @@
 package id.unairstore.stok.service;
 
+import id.unairstore.stok.dto.Dtos.CorrectionResponse;
+import id.unairstore.stok.dto.Dtos.MovementDetail;
 import id.unairstore.stok.dto.Dtos.MovementRequest;
 import id.unairstore.stok.dto.Dtos.MovementResponse;
 import id.unairstore.stok.dto.Dtos.PageResponse;
@@ -207,6 +209,21 @@ public class StockService {
             units += qty;
         }
         return new ResetResponse(products.size(), units);
+    }
+
+    @Transactional(readOnly = true)
+    public MovementDetail detail(Long id) {
+        StockMovement m = movementRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Transaksi tidak ditemukan"));
+        List<MovementCorrection> corrections = correctionRepository.findByMovement_IdInOrderByCreatedAtDesc(List.of(id));
+        MovementResponse original = m.getCorrectsId() == null ? null
+                : movementRepository.findById(m.getCorrectsId()).map(MovementResponse::from).orElse(null);
+        List<MovementResponse> fixes = movementRepository.findByCorrectsIdOrderByCreatedAtAsc(id).stream()
+                .map(MovementResponse::from).toList();
+        return new MovementDetail(
+                MovementResponse.from(m, corrections.isEmpty() ? null : corrections.get(0)),
+                corrections.stream().map(CorrectionResponse::from).toList(),
+                original, fixes);
     }
 
     @Transactional(readOnly = true)

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import NotificationBell from './NotificationBell.jsx';
 import StoreSwitcher from './StoreSwitcher.jsx';
 import Avatar from './Avatar.jsx';
@@ -50,14 +50,78 @@ function Brand() {
   );
 }
 
+/** Tombol akun di header: buka menu Profil, Pengaturan, dan Keluar. */
+function AccountMenu({ chip = false, onLogout, children }) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="account-menu" ref={ref}>
+      <button
+        type="button"
+        className={chip ? 'user-chip' : 'avatar-link'}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t('Menu akun')}
+      >
+        {children}
+      </button>
+      {open && (
+        <div className="account-pop" role="menu">
+          <div className="account-pop-head">
+            <strong>{user.fullName}</strong>
+            <small>
+              {user.role === 'ADMIN' ? t('Admin') : t('Staff')}
+              {user.storeName ? `, ${user.storeName}` : ''}
+            </small>
+          </div>
+          <Link to="/profil" role="menuitem">
+            <Icon name="user" size={18} /> {t('Profil saya')}
+          </Link>
+          <Link to="/pengaturan" role="menuitem">
+            <Icon name="settings" size={18} /> {t('Pengaturan')}
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            className="danger"
+            onClick={() => {
+              setOpen(false);
+              onLogout();
+            }}
+          >
+            <Icon name="logout" size={18} /> {t('Keluar')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
   const roleLabel = user.role === 'ADMIN' ? t('Admin') : t('Staff');
-  // di halaman Profil dan Pengaturan, header cukup notifikasi
+  // di halaman Pengaturan sudah ada tombol keluar, jadi header cukup notifikasi
   const { pathname } = useLocation();
-  const onSettings = ['/pengaturan', '/akun', '/profil'].includes(pathname);
+  const onSettings = ['/pengaturan', '/akun'].includes(pathname);
 
   return (
     <div className="shell">
@@ -89,9 +153,9 @@ export default function Layout() {
         <div className="header-right">
           <NotificationBell />
           {!onSettings && (
-            <NavLink to="/profil" aria-label={t('Profil saya')} className="avatar-link">
+            <AccountMenu onLogout={() => setConfirmLogout(true)}>
               <Avatar role={user.role} size={34} />
-            </NavLink>
+            </AccountMenu>
           )}
         </div>
       </header>
@@ -108,13 +172,13 @@ export default function Layout() {
             <StoreSwitcher />
             <NotificationBell />
             {!onSettings && (
-              <NavLink to="/profil" className="user-chip">
+              <AccountMenu chip onLogout={() => setConfirmLogout(true)}>
                 <Avatar role={user.role} />
                 <span>
                   <strong>{user.fullName}</strong>
                   <small>{roleLabel}</small>
                 </span>
-              </NavLink>
+              </AccountMenu>
             )}
           </div>
         </header>

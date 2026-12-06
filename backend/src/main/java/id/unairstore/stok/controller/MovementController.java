@@ -7,6 +7,7 @@ import id.unairstore.stok.dto.Dtos.NoteRequest;
 import id.unairstore.stok.dto.Dtos.ResetRequest;
 import id.unairstore.stok.dto.Dtos.ResetResponse;
 import id.unairstore.stok.dto.Dtos.TransferRequest;
+import id.unairstore.stok.dto.Dtos.MovementDetail;
 import id.unairstore.stok.dto.Dtos.MovementResponse;
 import id.unairstore.stok.dto.Dtos.PageResponse;
 import id.unairstore.stok.model.MovementType;
@@ -87,6 +88,12 @@ public class MovementController {
     @ResponseStatus(HttpStatus.CREATED)
     public CorrectionResponse requestCorrection(@PathVariable Long id, @Valid @RequestBody CorrectionRequest req) {
         return correctionService.request(id, req, SecurityUtils.currentUser());
+    }
+
+    /** Rincian satu transaksi, dibuka dari Riwayat atau notifikasi. */
+    @GetMapping("/{id:[0-9]+}")
+    public MovementDetail detail(@PathVariable Long id) {
+        return stockService.detail(id);
     }
 
     @GetMapping

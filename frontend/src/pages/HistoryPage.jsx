@@ -10,6 +10,7 @@ import ExportButtons from '../components/ExportButtons.jsx';
 import CorrectionDialog from '../components/CorrectionDialog.jsx';
 import PhotoDialog from '../components/PhotoDialog.jsx';
 import PendingCorrections from '../components/PendingCorrections.jsx';
+import MovementDetailDialog from '../components/MovementDetailDialog.jsx';
 import { useStore } from '../store.jsx';
 import { t } from '../i18n.js';
 
@@ -19,7 +20,7 @@ export default function HistoryPage() {
   const { isAdmin, user } = useAuth();
   const { storeId, storeLabel } = useStore();
   const allStores = storeId === '';
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState({
     productId: params.get('productId') || '',
     type: '',
@@ -36,6 +37,16 @@ export default function HistoryPage() {
   const [fixing, setFixing] = useState(null); // transaksi yang mau diubah
   const [photo, setPhoto] = useState(null); // transaksi yang fotonya dilihat
   const [pending, setPending] = useState([]);
+  const [detail, setDetail] = useState(null); // id transaksi yang rinciannya dibuka
+
+  // dibuka dari notifikasi: /riwayat?id=123 langsung menampilkan rinciannya
+  useEffect(() => {
+    const id = params.get('id');
+    if (id) {
+      setDetail(Number(id));
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
 
   useEffect(() => {
     api('/api/products', { params: { includeInactive: true } }).then(setProducts).catch(() => {});
@@ -71,7 +82,7 @@ export default function HistoryPage() {
 
   function rowActions(m) {
     return (
-      <span className="row-actions">
+      <span className="row-actions" onClick={(e) => e.stopPropagation()}>
         {m.hasPhoto && (
           <button type="button" className="icon-btn" onClick={() => setPhoto(m)} aria-label={t('Lihat bukti foto')} title={t('Lihat bukti foto')}>
             <Icon name="image" size={17} />
@@ -200,7 +211,7 @@ export default function HistoryPage() {
           {data && data.items.length === 0 && <li className="muted center">{t('Belum ada transaksi untuk filter ini.')}</li>}
           {data &&
             data.items.map((m) => (
-              <li key={m.id}>
+              <li key={m.id} className="clickable-row" onClick={() => setDetail(m.id)}>
                 <ProductImage url={m.productImageUrl} alt="" />
                 <div className="m-main">
                   <div className="m-top">
@@ -257,7 +268,7 @@ export default function HistoryPage() {
               )}
               {data &&
                 data.items.map((m) => (
-                  <tr key={m.id}>
+                  <tr key={m.id} className="clickable-row" onClick={() => setDetail(m.id)} title={t('Lihat rincian')}>
                     <td className="nowrap">{fmtDateTime(m.createdAt)}</td>
                     <td>
                       <div className="with-thumb">
@@ -310,6 +321,23 @@ export default function HistoryPage() {
             setFixing(null);
             refresh();
           }}
+        />
+      )}
+      {detail && (
+        <MovementDetailDialog
+          key={detail}
+          id={detail}
+          canEdit={canEdit}
+          onEdit={(m) => {
+            setDetail(null);
+            setFixing(m);
+          }}
+          onProductHistory={(m) => {
+            setDetail(null);
+            setPage(0);
+            setFilters({ productId: String(m.productId), type: '', userId: '', from: '', to: '' });
+          }}
+          onClose={() => setDetail(null)}
         />
       )}
       {photo && <PhotoDialog movementId={photo.id} title={t('Bukti foto: {name}', { name: photo.productName })} onClose={() => setPhoto(null)} />}

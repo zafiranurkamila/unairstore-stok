@@ -87,7 +87,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: grid; place-items: center; background: var(--gold-100); color: var(--gold-600);
 }
 .avatar.admin { background: var(--gold); color: #fff; }
-.avatar-link { display: grid; border-radius: 50%; }
+.avatar-link { display: grid; border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; }
+button.user-chip { border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.account-menu { position: relative; }
+.account-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: 230px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 12px 32px rgba(30, 25, 10, 0.14);
+  animation: store-menu-in 0.12s ease-out;
+}
+.account-pop-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.account-pop-head strong { display: block; font-size: 0.92rem; }
+.account-pop-head small { color: var(--muted); font-size: 0.78rem; }
+.account-pop a, .account-pop button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--navy); font: inherit; font-size: 0.9rem; text-decoration: none; cursor: pointer; text-align: left;
+}
+.account-pop a svg { color: var(--gold-600); }
+.account-pop a:hover, .account-pop button:hover { background: var(--soft); }
+.account-pop button.danger { color: var(--danger); }
+
+/* rincian transaksi */
+.clickable-row { cursor: pointer; }
+.clickable-row:hover { background: var(--soft); }
+.mv-detail { display: flex; flex-direction: column; gap: 14px; }
+.mv-head { display: flex; align-items: center; gap: 12px; }
+.mv-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mv-head-text strong { font-size: 1.02rem; }
+.mv-qty { text-align: right; flex: none; }
+.mv-qty strong { display: block; font-size: 1.6rem; line-height: 1; }
+.mv-qty small { color: var(--muted); }
+.mv-facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; padding: 12px 14px; background: var(--soft); border-radius: 12px; font-size: 0.9rem; }
+.mv-facts dt { color: var(--muted); }
+.mv-facts dd { margin: 0; font-weight: 600; word-break: break-word; }
+.mv-section h3 { font-size: 0.88rem; margin: 0 0 8px; }
+.mv-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font: inherit; font-size: 0.86rem; color: var(--navy); cursor: pointer; text-align: left; }
+.mv-link span { flex: 1; }
+.mv-link:hover { border-color: var(--gold); }
+.mv-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mv-timeline li { padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 10px; }
 .icon-circle {
   position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   border: 1px solid var(--border); background: var(--surface); color: var(--muted); text-decoration: none; flex: none;

@@ -31,6 +31,10 @@ public interface StockMovementRepository
     @EntityGraph(attributePaths = {"product", "user", "store"})
     List<StockMovement> findTop10ByStore_IdOrderByCreatedAtDesc(Long storeId);
 
+    /** Transaksi koreksi yang memperbaiki transaksi tertentu. */
+    @EntityGraph(attributePaths = {"product", "user", "store"})
+    List<StockMovement> findByCorrectsIdOrderByCreatedAtAsc(Long correctsId);
+
     long countByCreatedAtGreaterThanEqual(OffsetDateTime from);
 
     long countByStore_IdAndCreatedAtGreaterThanEqual(Long storeId, OffsetDateTime from);

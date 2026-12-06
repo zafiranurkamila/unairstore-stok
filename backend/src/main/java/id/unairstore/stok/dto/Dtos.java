@@ -187,6 +187,11 @@ public final class Dtos {
     public record ReviewRequest(@Size(max = 200, message = "Catatan maksimal 200 karakter") String note) {
     }
 
+    /** Rincian satu transaksi: datanya, riwayat koreksinya, dan transaksi yang terkait. */
+    public record MovementDetail(MovementResponse movement, List<CorrectionResponse> corrections,
+                                 MovementResponse original, List<MovementResponse> fixes) {
+    }
+
     public record CorrectionResponse(Long id, Long movementId, OffsetDateTime movementAt, MovementType type,
                                      int oldQuantity, int newQuantity, String reason, String status,
                                      Long productId, String productSku, String productName, String productImageUrl,
