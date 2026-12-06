@@ -47,6 +47,13 @@ export default function StaffPage() {
     }
   }
 
+  // kelompokkan akun per toko tempat bertugas, akun tanpa toko (admin) di paling atas
+  const { stores } = useStore();
+  const groups = [
+    { key: 'all', name: t('Semua toko'), users: users.filter((u) => !u.storeId) },
+    ...stores.map((st) => ({ key: st.id, name: st.name, users: users.filter((u) => u.storeId === st.id) })),
+  ].filter((g) => g.key !== 'all' || g.users.length > 0);
+
   const load = useCallback(() => {
     api('/api/users').then(setUsers).catch((e) => setError(e.message));
   }, []);
@@ -66,65 +73,82 @@ export default function StaffPage() {
 
       {error && <div className="alert error">{error}</div>}
 
-      <div className="card flush">
-        <ul className="m-list">
-          {users.map((u) => (
-            <li key={u.id} className={u.active ? '' : 'inactive'}>
-              <Avatar role={u.role} />
-              <div className="m-main">
-                <div className="m-top">
-                  <strong>
-                    {u.fullName}
-                    {u.id === me.id && <small className="muted"> ({t('kamu')})</small>}
-                  </strong>
-                  <button className="btn small" onClick={() => setEditing(u)}>
-                    {t('Edit')}
-                  </button>
-                </div>
-                <small className="muted block">
-                  {u.username}, {u.role === 'ADMIN' ? t('Admin') : t('Staff')}{u.storeName ? `, ${u.storeName}` : ''}
-                </small>
-                <div>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</div>
+      {groups.map((g) => (
+        <section key={g.key} className="card flush staff-group">
+          <div className="staff-group-head">
+            <span className="settings-icon">
+              <Icon name={g.key === 'all' ? 'grid' : 'store'} size={18} />
+            </span>
+            <div>
+              <strong>{g.name}</strong>
+              <small className="muted block">
+                {g.key === 'all' ? t('Bisa melihat dan mengelola semua toko') : t('{n} akun bertugas di sini', { n: g.users.length })}
+              </small>
+            </div>
+          </div>
+          {g.users.length === 0 ? (
+            <p className="muted small staff-group-empty">{t('Belum ada staff di toko ini.')}</p>
+          ) : (
+            <>
+              <ul className="m-list">
+                {g.users.map((u) => (
+                  <li key={u.id} className={u.active ? '' : 'inactive'}>
+                    <Avatar role={u.role} />
+                    <div className="m-main">
+                      <div className="m-top">
+                        <strong>
+                          {u.fullName}
+                          {u.id === me.id && <small className="muted"> ({t('kamu')})</small>}
+                        </strong>
+                        <button className="btn small" onClick={() => setEditing(u)}>
+                          {t('Edit')}
+                        </button>
+                      </div>
+                      <small className="muted block">
+                        {u.username}, {u.role === 'ADMIN' ? t('Admin') : t('Staff')}
+                      </small>
+                      <div>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="table-wrap desktop-only">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('Nama')}</th>
+                      <th>Username</th>
+                      <th>{t('Peran')}</th>
+                      <th>{t('Status')}</th>
+                      <th>{t('Dibuat')}</th>
+                      <th aria-label={t('Aksi')} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.users.map((u) => (
+                      <tr key={u.id} className={u.active ? '' : 'inactive'}>
+                        <td>
+                          <strong>{u.fullName}</strong>
+                          {u.id === me.id && <small className="muted"> ({t('kamu')})</small>}
+                        </td>
+                        <td className="mono">{u.username}</td>
+                        <td>{u.role === 'ADMIN' ? t('Admin') : t('Staff')}</td>
+                        <td>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</td>
+                        <td className="nowrap">{fmtDateTime(u.createdAt)}</td>
+                        <td className="actions">
+                          <button className="btn small ghost" onClick={() => setEditing(u)}>
+                            {t('Edit')}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </li>
-          ))}
-        </ul>
-        <div className="table-wrap desktop-only">
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Nama')}</th>
-                <th>Username</th>
-                <th>{t('Peran')}</th>
-                <th>{t('Toko')}</th>
-                <th>{t('Status')}</th>
-                <th>{t('Dibuat')}</th>
-                <th aria-label={t('Aksi')} />
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id} className={u.active ? '' : 'inactive'}>
-                  <td>
-                    <strong>{u.fullName}</strong>
-                    {u.id === me.id && <small className="muted"> ({t('kamu')})</small>}
-                  </td>
-                  <td className="mono">{u.username}</td>
-                  <td>{u.role === 'ADMIN' ? t('Admin') : t('Staff')}</td>
-                  <td>{u.storeName || <span className="muted">{t('Semua toko')}</span>}</td>
-                  <td>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</td>
-                  <td className="nowrap">{fmtDateTime(u.createdAt)}</td>
-                  <td className="actions">
-                    <button className="btn small ghost" onClick={() => setEditing(u)}>
-                      {t('Edit')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </>
+          )}
+        </section>
+      ))}
 
       {editing && (
         <UserForm

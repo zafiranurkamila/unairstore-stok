@@ -797,3 +797,9 @@ a.settings-row { color: inherit; text-decoration: none; flex-wrap: nowrap; }
   .settings-panel { padding: 4px 14px 16px; }
   .settings-row { padding: 13px 14px; }
 }
+
+/* halaman staff: dikelompokkan per toko */
+.staff-group-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--soft); }
+.staff-group-head strong { font-size: 0.95rem; }
+.staff-group-head small { font-size: 0.78rem; }
+.staff-group-empty { margin: 0; padding: 14px 18px; }
