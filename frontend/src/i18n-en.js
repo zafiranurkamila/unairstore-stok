@@ -441,6 +441,7 @@ export const EN = {
   "Belum ada toko": "No store yet",
   "Kirim ke toko": "Send to store",
   "Kirim ke toko lain": "Send to another store",
+  "Gabungan semua toko": "All stores combined",
   "Pilih toko": "Choose store",
   "Pilih toko dulu supaya stoknya kelihatan.": "Choose a store first to see its stock.",
   "Pilih toko tempat staff bertugas": "Choose the staff member's store",
