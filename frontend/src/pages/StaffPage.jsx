@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { fmtDateTime } from '../format.js';
+import Select from '../components/Select.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import { FieldError, PasswordInput, SubmitButton, hasErrors } from '../components/FormBits.jsx';
@@ -297,10 +298,10 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
         <div className="form-row">
           <label className="field">
             <span>{t('Peran')}</span>
-            <select value={form.role} onChange={set('role')} disabled={isSelf}>
+            <Select value={form.role} onChange={set('role')} disabled={isSelf}>
               <option value="STAFF">{t('Staff')}</option>
               <option value="ADMIN">{t('Admin')}</option>
-            </select>
+            </Select>
           </label>
           {user && (
             <label className="check field-check">
@@ -310,14 +311,14 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
         </div>
         <label className={cls('storeId')}>
           <span>{t('Toko')}</span>
-          <select value={form.storeId} onChange={set('storeId')}>
+          <Select value={form.storeId} onChange={set('storeId')}>
             <option value="">{t('Semua toko')}</option>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
           <small className="hint">
             {form.storeId ? t('Hanya bisa mencatat dan melihat stok toko ini.') : t('Bisa memilih toko mana saja saat mencatat dan melihat stok.')}
           </small>

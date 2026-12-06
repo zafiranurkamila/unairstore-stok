@@ -6,6 +6,8 @@ import { useToast } from '../toast.jsx';
 import { MOVEMENT_TYPES, fmtNumber, previewStock } from '../format.js';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
+import Select from '../components/Select.jsx';
+import PhotoButtons from '../components/PhotoButtons.jsx';
 import Icon from '../components/Icon.jsx';
 import ScanDialog from '../components/ScanDialog.jsx';
 import SuccessDialog from '../components/SuccessDialog.jsx';
@@ -384,7 +386,7 @@ export default function RecordPage() {
           {isTransfer && (
             <label className={`field ${errors.toStore ? 'invalid' : ''}`}>
               <span>{t('Kirim ke toko')}</span>
-              <select
+              <Select
                 value={toStore}
                 onChange={(e) => {
                   setToStore(e.target.value);
@@ -399,7 +401,7 @@ export default function RecordPage() {
                       {s.name}
                     </option>
                   ))}
-              </select>
+              </Select>
               <FieldError msg={errors.toStore} />
             </label>
           )}
@@ -442,17 +444,14 @@ export default function RecordPage() {
             </span>
             <div className="proof-field">
               {proof && <img className="proof-thumb" src={proof.preview} alt={t('Bukti foto')} />}
-              <label className="btn small">
-                <Icon name="image" size={16} /> {proof ? t('Ganti foto') : t('Foto nota / barang')}
-                <input className="file-input" type="file" accept="image/*" onChange={pickProof} />
-              </label>
+              <PhotoButtons onPick={pickProof} hasPhoto={Boolean(proof)} />
               {proof && (
                 <button type="button" className="btn small ghost" onClick={clearProof}>
                   {t('Hapus')}
                 </button>
               )}
             </div>
-            {proofError ? <FieldError msg={proofError} /> : <small className="hint">{t('Misalnya foto nota atau kiriman barang dari vendor.')}</small>}
+            {proofError ? <FieldError msg={proofError} /> : <small className="hint">{t('Foto langsung nota atau barang di tempat, atau pilih dari galeri.')}</small>}
           </div>
         )}
 

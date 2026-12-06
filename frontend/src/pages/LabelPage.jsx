@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { fmtRupiah } from '../format.js';
+import Select from '../components/Select.jsx';
 import Icon from '../components/Icon.jsx';
 import { t } from '../i18n.js';
 
@@ -81,23 +82,23 @@ export default function LabelPage() {
           <Icon name="search" size={18} />
           <input placeholder={t('Cari nama atau kode barang')} value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t('Kategori')}>
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t('Kategori')}>
           <option value="">{t('Semua kategori')}</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="label-copies">
           {t('Jumlah per barang')}
-          <select value={copies} onChange={(e) => setCopies(Number(e.target.value))}>
+          <Select value={copies} onChange={(e) => setCopies(Number(e.target.value))}>
             {[1, 2, 3, 4, 5, 10].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="label-pick">
           <button type="button" className="btn small ghost" onClick={() => pickAll(true)}>

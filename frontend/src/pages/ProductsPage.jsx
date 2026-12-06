@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api, imgSrc } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { fmtNumber, fmtRupiah } from '../format.js';
+import PhotoButtons from '../components/PhotoButtons.jsx';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import ProductImage from '../components/ProductImage.jsx';
@@ -566,13 +567,10 @@ function ProductForm({ product, categories, onClose, onSaved, onToggleActive }) 
               </span>
             )}
             <div className="actions">
-              <button type="button" className="btn small" onClick={() => fileRef.current?.click()}>
-                <Icon name="image" size={16} /> {currentPhoto ? t('Ganti foto') : t('Pilih foto')}
-              </button>
+              <PhotoButtons onPick={pickPhoto} hasPhoto={Boolean(currentPhoto)} />
               <small className="hint">{t('JPG/PNG, otomatis dikecilkan sebelum diupload.')}</small>
               {photoError && <FieldError msg={photoError} />}
             </div>
-            <input ref={fileRef} className="file-input" type="file" accept="image/*" onChange={pickPhoto} />
           </div>
         </div>
         <div className="form-row">

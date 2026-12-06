@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { MOVEMENT_TYPES, fmtDateTime, fmtNumber, todayWib } from '../format.js';
+import Select from '../components/Select.jsx';
+import DateInput from '../components/DateInput.jsx';
 import Icon from '../components/Icon.jsx';
 import MovementBadge from '../components/MovementBadge.jsx';
 import ProductImage from '../components/ProductImage.jsx';
@@ -142,46 +144,46 @@ export default function HistoryPage() {
       <div className="card filters">
         <label className="field">
           <span>{t('Barang')}</span>
-          <select value={filters.productId} onChange={set('productId')}>
+          <Select value={filters.productId} onChange={set('productId')}>
             <option value="">{t('Semua barang')}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.sku})
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="field">
           <span>{t('Jenis')}</span>
-          <select value={filters.type} onChange={set('type')}>
+          <Select value={filters.type} onChange={set('type')}>
             <option value="">{t('Semua jenis')}</option>
             {Object.entries(MOVEMENT_TYPES).map(([k, mt]) => (
               <option key={k} value={k}>
                 {t(mt.label)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         {isAdmin && (
           <label className="field">
             <span>{t('Staff')}</span>
-            <select value={filters.userId} onChange={set('userId')}>
+            <Select value={filters.userId} onChange={set('userId')}>
               <option value="">{t('Semua staff')}</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.fullName}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className="field">
           <span>{t('Dari tanggal')}</span>
-          <input type="date" value={filters.from} onChange={set('from')} />
+          <DateInput value={filters.from} onChange={set('from')} />
         </label>
         <label className="field">
           <span>{t('Sampai tanggal')}</span>
-          <input type="date" value={filters.to} onChange={set('to')} />
+          <DateInput value={filters.to} onChange={set('to')} />
         </label>
         <div className="quick">
           <button className="btn small ghost" onClick={() => quickRange(0)}>
