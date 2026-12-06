@@ -872,3 +872,5 @@ a.settings-row { color: inherit; text-decoration: none; flex-wrap: nowrap; }
 .photo-buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .touch-only { display: none !important; }
 @media (pointer: coarse) { .touch-only { display: inline-flex !important; } }
+
+.filter-summary { margin: -4px 2px 12px; font-size: 0.86rem; color: var(--navy-600); }

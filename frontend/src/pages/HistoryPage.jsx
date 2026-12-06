@@ -14,7 +14,7 @@ import PhotoDialog from '../components/PhotoDialog.jsx';
 import PendingCorrections from '../components/PendingCorrections.jsx';
 import MovementDetailDialog from '../components/MovementDetailDialog.jsx';
 import { useStore } from '../store.jsx';
-import { t } from '../i18n.js';
+import { dateLocale, t } from '../i18n.js';
 
 const PAGE_SIZE = 25;
 
@@ -104,7 +104,11 @@ export default function HistoryPage() {
   const dirty = JSON.stringify(draft) !== JSON.stringify(filters);
   const set = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }));
 
-  function applyFilters(next = draft) {
+  function applyFilters(input = draft) {
+    // cuma satu tanggal diisi: tampilkan hari itu saja
+    const next = { ...input };
+    if (next.from && !next.to) next.to = next.from;
+    if (next.to && !next.from) next.from = next.to;
     if (next.from && next.to && next.from > next.to) {
       setError(t('Tanggal awal tidak boleh setelah tanggal akhir'));
       return;
@@ -126,7 +130,10 @@ export default function HistoryPage() {
     if (filters.type) parts.push(`${t('jenis')} ${t(MOVEMENT_TYPES[filters.type]?.label)}`);
     const u = users.find((x) => String(x.id) === String(filters.userId));
     if (u) parts.push(`${t('staff')} ${u.fullName}`);
-    if (filters.from || filters.to) parts.push(t('tanggal {from} sampai {to}', { from: filters.from || t('awal'), to: filters.to || t('hari ini') }));
+    const fmtDay = (v) => new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${v}T00:00:00`));
+    if (filters.from && filters.from === filters.to) parts.push(t('tanggal {date}', { date: fmtDay(filters.from) }));
+    else if (filters.from || filters.to)
+      parts.push(t('tanggal {from} sampai {to}', { from: filters.from ? fmtDay(filters.from) : t('awal'), to: filters.to ? fmtDay(filters.to) : t('hari ini') }));
     return parts.join(', ');
   }
 
@@ -213,6 +220,12 @@ export default function HistoryPage() {
           </button>
         </div>
       </div>
+
+      {data && Object.values(filters).some(Boolean) && (
+        <p className="filter-summary">
+          {t('Menampilkan {n} transaksi untuk {what}', { n: fmtNumber(data.totalItems), what: describeFilters() })}
+        </p>
+      )}
 
       <div className="card flush">
         <ul className="m-list">

@@ -502,6 +502,8 @@ export const EN = {
   "Tidak ditemukan": "Nothing found",
   "Terapkan filter": "Apply filters",
   "Tanggal awal tidak boleh setelah tanggal akhir": "The start date can't be after the end date",
+  "Menampilkan {n} transaksi untuk {what}": "Showing {n} transactions for {what}",
+  "tanggal {date}": "date {date}",
   "Gabungan semua toko": "All stores combined",
   "Pilih toko": "Choose store",
   "Pilih toko dulu supaya stoknya kelihatan.": "Choose a store first to see its stock.",
