@@ -55,6 +55,9 @@ export async function api(path, { method = 'GET', body, params } = {}) {
   }
 
   if (res.status === 401 && path !== '/api/auth/login') onUnauthorized();
+  // setiap perubahan data yang berhasil: kabari lonceng notifikasi supaya langsung diperbarui
+  const changed = res.ok && method !== 'GET' && !path.startsWith('/api/auth/');
+  if (changed) setTimeout(() => window.dispatchEvent(new Event('stok:changed')), 0);
   if (res.status === 204) return null;
 
   const text = await res.text();

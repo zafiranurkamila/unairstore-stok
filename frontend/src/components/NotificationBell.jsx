@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -46,16 +46,32 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  // muat ulang setiap pindah halaman supaya selalu terbaru
-  useEffect(() => {
+  const load = useCallback(() => {
     api('/api/products', { params: { storeId } }).then(setProducts).catch(() => {});
     api('/api/movements', { params: { storeId, page: 0, size: 15 } })
       .then((r) => setMoves(r.items || []))
       .catch(() => {});
     if (isAdmin) api('/api/corrections/pending').then(setPending).catch(() => {});
     else api('/api/corrections/mine').then(setMine).catch(() => {});
+  }, [storeId, isAdmin]);
+
+  // muat ulang setiap pindah halaman
+  useEffect(() => {
+    load();
     setOpen(false);
-  }, [location.pathname, location.search, storeId, isAdmin]);
+  }, [load, location.pathname, location.search]);
+
+  // langsung diperbarui setelah ada yang disimpan, dan cek update orang lain tiap menit
+  useEffect(() => {
+    window.addEventListener('stok:changed', load);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 60000);
+    return () => {
+      window.removeEventListener('stok:changed', load);
+      clearInterval(timer);
+    };
+  }, [load]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -138,7 +154,7 @@ export default function NotificationBell() {
       }) + (storeId ? '' : ` ${t('di')} ${m.storeName}`),
       time: m.createdAt,
       to: `/riwayat?id=${m.id}`,
-      unread: !self && isNew(m.createdAt),
+      unread: isNew(m.createdAt),
     });
   });
 
