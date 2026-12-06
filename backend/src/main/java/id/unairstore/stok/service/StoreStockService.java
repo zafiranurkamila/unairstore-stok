@@ -37,13 +37,15 @@ public class StoreStockService {
         this.jdbc = jdbc;
     }
 
-    /** Toko yang dipakai untuk transaksi: staff selalu tokonya sendiri, admin harus memilih. */
+    /**
+     * Toko yang dipakai untuk transaksi: staff yang ditempatkan di satu toko selalu tokonya sendiri.
+     * Admin dan staff semua toko harus memilih tokonya.
+     */
     public Store resolveStore(Long requested, CurrentUser current) {
-        Long id = current.isAdmin() ? requested : current.storeId();
+        boolean free = current.isAdmin() || current.storeId() == null;
+        Long id = free ? requested : current.storeId();
         if (id == null) {
-            throw ApiException.badRequest(current.isAdmin()
-                    ? "Pilih toko terlebih dahulu"
-                    : "Akunmu belum ditempatkan di toko mana pun, hubungi admin");
+            throw ApiException.badRequest("Pilih toko terlebih dahulu");
         }
         Store store = storeRepository.findById(id).orElseThrow(() -> ApiException.notFound("Toko tidak ditemukan"));
         if (!store.isActive()) {

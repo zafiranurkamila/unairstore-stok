@@ -23,14 +23,16 @@ export function StoreProvider({ children }) {
   }, []);
 
   const value = useMemo(() => {
-    const storeId = isAdmin ? picked : String(user?.storeId ?? '');
+    // admin dan staff semua toko bebas memilih toko, staff satu toko tetap di tokonya
+    const free = isAdmin || !user?.storeId;
+    const storeId = free ? picked : String(user.storeId);
     const current = stores.find((s) => String(s.id) === String(storeId));
     return {
       stores,
       storeId, // '' = semua toko
       store: current || null,
       storeLabel: current ? current.name : t('Semua toko'),
-      canSwitch: isAdmin,
+      canSwitch: free,
       setStoreId(id) {
         setPicked(String(id ?? ''));
         try {

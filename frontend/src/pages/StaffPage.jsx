@@ -82,7 +82,7 @@ export default function StaffPage() {
             <div>
               <strong>{g.name}</strong>
               <small className="muted block">
-                {g.key === 'all' ? t('Bisa melihat dan mengelola semua toko') : t('{n} akun bertugas di sini', { n: g.users.length })}
+                {g.key === 'all' ? t('Bisa memilih toko mana saja, {n} akun', { n: g.users.length }) : t('{n} akun bertugas di sini', { n: g.users.length })}
               </small>
             </div>
           </div>
@@ -231,7 +231,6 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
   function validate(f = form) {
     const v = {};
     if (!f.fullName.trim()) v.fullName = t('Nama lengkap wajib diisi');
-    if (f.role === 'STAFF' && !f.storeId) v.storeId = t('Pilih toko tempat staff bertugas');
     if (!user) {
       if (!f.username.trim()) v.username = t('Username wajib diisi');
       else if (/\s/.test(f.username.trim())) v.username = t('Username tidak boleh mengandung spasi');
@@ -312,14 +311,16 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
         <label className={cls('storeId')}>
           <span>{t('Toko')}</span>
           <select value={form.storeId} onChange={set('storeId')}>
-            <option value="">{form.role === 'ADMIN' ? t('Semua toko') : t('Pilih toko')}</option>
+            <option value="">{t('Semua toko')}</option>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
           </select>
-          <FieldError msg={errors.storeId} />
+          <small className="hint">
+            {form.storeId ? t('Hanya bisa mencatat dan melihat stok toko ini.') : t('Bisa memilih toko mana saja saat mencatat dan melihat stok.')}
+          </small>
         </label>
         <label className={cls('password')}>
           <span>{user ? t('Password baru (kosongkan kalau tidak diganti)') : t('Password awal')}</span>

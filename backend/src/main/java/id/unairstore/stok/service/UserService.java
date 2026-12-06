@@ -51,12 +51,9 @@ public class UserService {
         userRepository.delete(user);
     }
 
-    /** Staff wajib punya toko. Admin boleh kosong (mengelola semua toko). */
+    /** Toko tempat akun bertugas. Kosong berarti semua toko (bisa untuk admin maupun staff). */
     private Store storeFor(Role role, Long storeId) {
         if (storeId == null) {
-            if (role == Role.STAFF) {
-                throw ApiException.badRequest("Pilih toko tempat staff bertugas");
-            }
             return null;
         }
         return storeRepository.findById(storeId).orElseThrow(() -> ApiException.notFound("Toko tidak ditemukan"));
