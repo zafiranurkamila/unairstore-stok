@@ -12,7 +12,7 @@ import { ChangePasswordForm } from './AccountPage.jsx';
 /** Halaman Profil: data akun sendiri, ubah nama, dan ganti password. */
 export default function ProfilePage() {
   const { user } = useAuth();
-  const roleLabel = user.role === 'ADMIN' ? t('Admin') : t('Staff');
+  const roleLabel = user.role === 'ADMIN' ? (user.storeId ? t('Admin toko') : t('Admin pusat')) : t('Staff');
 
   return (
     <>

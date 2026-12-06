@@ -23,8 +23,8 @@ export function StoreProvider({ children }) {
   }, []);
 
   const value = useMemo(() => {
-    // admin dan staff semua toko bebas memilih toko, staff satu toko tetap di tokonya
-    const free = isAdmin || !user?.storeId;
+    // akun semua toko bebas memilih toko, akun satu toko (staff atau admin toko) tetap di tokonya
+    const free = !user?.storeId;
     const storeId = free ? picked : String(user.storeId);
     const current = stores.find((s) => String(s.id) === String(storeId));
     return {

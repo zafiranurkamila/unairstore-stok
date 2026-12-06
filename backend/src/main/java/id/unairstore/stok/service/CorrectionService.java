@@ -80,8 +80,8 @@ public class CorrectionService {
         c.setRequestedBy(userRepository.getReferenceById(current.id()));
         c.setNewQuantity(req.newQuantity());
         c.setReason(req.reason().trim());
-        if (current.isAdmin()) {
-            // admin tidak perlu minta izin ke dirinya sendiri
+        if (current.managesStore(m.getStore().getId())) {
+            // admin toko ini tidak perlu minta izin ke dirinya sendiri
             apply(c, current, null);
         }
         return CorrectionResponse.from(correctionRepository.save(c));
@@ -98,19 +98,25 @@ public class CorrectionService {
     public List<CorrectionResponse> pending(CurrentUser current) {
         requireAdmin(current);
         return correctionRepository.findByStatusOrderByCreatedAtAsc(Status.PENDING).stream()
+                .filter(c -> current.managesStore(c.getMovement().getStore().getId()))
                 .map(CorrectionResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public long countPending(CurrentUser current) {
         requireAdmin(current);
-        return correctionRepository.countByStatus(Status.PENDING);
+        if (current.isCentralAdmin()) {
+            return correctionRepository.countByStatus(Status.PENDING);
+        }
+        return correctionRepository.findByStatusOrderByCreatedAtAsc(Status.PENDING).stream()
+                .filter(c -> current.managesStore(c.getMovement().getStore().getId())).count();
     }
 
     @Transactional
     public CorrectionResponse approve(Long id, String note, CurrentUser current) {
         requireAdmin(current);
         MovementCorrection c = findPending(id);
+        requireStore(c, current);
         apply(c, current, note);
         return CorrectionResponse.from(c);
     }
@@ -119,6 +125,7 @@ public class CorrectionService {
     public CorrectionResponse reject(Long id, String note, CurrentUser current) {
         requireAdmin(current);
         MovementCorrection c = findPending(id);
+        requireStore(c, current);
         c.setStatus(Status.REJECTED);
         c.setReviewedBy(userRepository.getReferenceById(current.id()));
         c.setReviewedAt(OffsetDateTime.now());
@@ -217,10 +224,19 @@ public class CorrectionService {
         return c;
     }
 
-    private static void requireOwnerOrAdmin(StockMovement m, CurrentUser current) {
-        if (!current.isAdmin() && !m.getUser().getId().equals(current.id())) {
-            throw ApiException.forbidden("Kamu hanya bisa mengubah transaksi yang kamu catat sendiri");
+    private static void requireStore(MovementCorrection c, CurrentUser current) {
+        if (!current.managesStore(c.getMovement().getStore().getId())) {
+            throw ApiException.forbidden("Koreksi ini milik toko lain, hanya admin toko itu atau admin pusat yang bisa memutuskan");
         }
+    }
+
+    private static void requireOwnerOrAdmin(StockMovement m, CurrentUser current) {
+        if (m.getUser().getId().equals(current.id()) || current.managesStore(m.getStore().getId())) {
+            return;
+        }
+        throw ApiException.forbidden(current.isAdmin()
+                ? "Transaksi ini milik toko lain"
+                : "Kamu hanya bisa mengubah transaksi yang kamu catat sendiri");
     }
 
     private static void requireAdmin(CurrentUser current) {

@@ -87,7 +87,7 @@ function AccountMenu({ chip = false, onLogout, children }) {
           <div className="account-pop-head">
             <strong>{user.fullName}</strong>
             <small>
-              {user.role === 'ADMIN' ? t('Admin') : t('Staff')}
+              {user.role === 'ADMIN' ? (user.storeId ? t('Admin toko') : t('Admin pusat')) : t('Staff')}
               {user.storeName ? `, ${user.storeName}` : ''}
             </small>
           </div>
@@ -118,7 +118,7 @@ export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const items = NAV.filter((n) => !n.admin || isAdmin);
-  const roleLabel = user.role === 'ADMIN' ? t('Admin') : t('Staff');
+  const roleLabel = user.role === 'ADMIN' ? (user.storeId ? t('Admin toko') : t('Admin pusat')) : t('Staff');
   // di halaman Pengaturan sudah ada tombol keluar, jadi header cukup notifikasi
   const { pathname } = useLocation();
   const onSettings = ['/pengaturan', '/akun'].includes(pathname);

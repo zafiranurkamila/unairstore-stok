@@ -12,7 +12,7 @@ import { getLang, setLang, t } from '../i18n.js';
 
 /** Halaman Pengaturan: bahasa, tautan ke profil, reset stok (admin), dan keluar. */
 export default function AccountPage() {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout, isCentralAdmin } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const lang = getLang();
@@ -59,14 +59,14 @@ export default function AccountPage() {
             </span>
           </Link>
 
-          {isAdmin && (
+          {isCentralAdmin && (
             <button type="button" className="settings-row clickable danger" onClick={() => setResetOpen(true)}>
               <span className="settings-icon">
                 <Icon name="alert" size={18} />
               </span>
               <div className="settings-text">
                 <strong>{t('Reset semua stok jadi 0')}</strong>
-                <small>{t('Khusus admin. Stok gudang dan display semua barang dijadikan 0, riwayat tetap tersimpan.')}</small>
+                <small>{t('Khusus admin pusat. Stok gudang dan display semua barang dijadikan 0, riwayat tetap tersimpan.')}</small>
               </div>
             </button>
           )}

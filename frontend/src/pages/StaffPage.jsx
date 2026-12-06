@@ -13,8 +13,14 @@ import Avatar from '../components/Avatar.jsx';
 import { t } from '../i18n.js';
 import { useStore } from '../store.jsx';
 
+/** Admin tanpa toko = admin pusat (semua toko), admin dengan toko = admin toko. */
+function roleName(u) {
+  if (u.role !== 'ADMIN') return t('Staff');
+  return u.storeId ? t('Admin toko') : t('Admin pusat');
+}
+
 export default function StaffPage() {
-  const { user: me } = useAuth();
+  const { user: me, isCentralAdmin } = useAuth();
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | user
@@ -53,7 +59,10 @@ export default function StaffPage() {
   const groups = [
     { key: 'all', name: t('Semua toko'), users: users.filter((u) => !u.storeId) },
     ...stores.map((st) => ({ key: st.id, name: st.name, users: users.filter((u) => u.storeId === st.id) })),
-  ].filter((g) => g.key !== 'all' || g.users.length > 0);
+  ].filter((g) =>
+    // admin toko hanya melihat kelompok tokonya sendiri
+    isCentralAdmin ? g.key !== 'all' || g.users.length > 0 : g.key === me.storeId
+  );
 
   const load = useCallback(() => {
     api('/api/users').then(setUsers).catch((e) => setError(e.message));
@@ -106,7 +115,7 @@ export default function StaffPage() {
                         </button>
                       </div>
                       <small className="muted block">
-                        {u.username}, {u.role === 'ADMIN' ? t('Admin') : t('Staff')}
+                        {u.username}, {roleName(u)}
                       </small>
                       <div>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</div>
                     </div>
@@ -133,7 +142,7 @@ export default function StaffPage() {
                           {u.id === me.id && <small className="muted"> ({t('kamu')})</small>}
                         </td>
                         <td className="mono">{u.username}</td>
-                        <td>{u.role === 'ADMIN' ? t('Admin') : t('Staff')}</td>
+                        <td>{roleName(u)}</td>
                         <td>{u.active ? <span className="pill ok">{t('Aktif')}</span> : <span className="pill">{t('Nonaktif')}</span>}</td>
                         <td className="nowrap">{fmtDateTime(u.createdAt)}</td>
                         <td className="actions">
@@ -198,7 +207,7 @@ export default function StaffPage() {
             <dt>{t('Username')}</dt>
             <dd>{created.username}</dd>
             <dt>{t('Peran')}</dt>
-            <dd>{created.role === 'ADMIN' ? t('Admin') : t('Staff')}</dd>
+            <dd>{roleName(created)}</dd>
           </dl>
           <p className="muted small">{t('Berikan username dan password awal ke staff, lalu minta mereka mengganti password di menu Pengaturan.')}</p>
         </SuccessDialog>
@@ -218,6 +227,7 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
   });
   const toast = useToast();
   const { stores } = useStore();
+  const { user: me, isCentralAdmin } = useAuth();
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -266,7 +276,7 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
         toast.success(t('Akun {name} diperbarui', { name: form.fullName.trim() }));
         onSaved();
       } else {
-        onSaved({ fullName: form.fullName.trim(), username: form.username.trim(), role: form.role });
+        onSaved({ fullName: form.fullName.trim(), username: form.username.trim(), role: form.role, storeId: isCentralAdmin ? form.storeId : me.storeId });
       }
     } catch (err) {
       setError(err.message);
@@ -300,7 +310,7 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
             <span>{t('Peran')}</span>
             <Select value={form.role} onChange={set('role')} disabled={isSelf}>
               <option value="STAFF">{t('Staff')}</option>
-              <option value="ADMIN">{t('Admin')}</option>
+              <option value="ADMIN">{form.storeId || !isCentralAdmin ? t('Admin toko') : t('Admin pusat')}</option>
             </Select>
           </label>
           {user && (
@@ -311,7 +321,7 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
         </div>
         <label className={cls('storeId')}>
           <span>{t('Toko')}</span>
-          <Select value={form.storeId} onChange={set('storeId')}>
+          <Select value={isCentralAdmin ? form.storeId : String(me.storeId)} onChange={set('storeId')} disabled={isSelf || !isCentralAdmin}>
             <option value="">{t('Semua toko')}</option>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
@@ -320,7 +330,17 @@ function UserForm({ user, isSelf, onClose, onSaved, onDelete }) {
             ))}
           </Select>
           <small className="hint">
-            {form.storeId ? t('Hanya bisa mencatat dan melihat stok toko ini.') : t('Bisa memilih toko mana saja saat mencatat dan melihat stok.')}
+            {isSelf
+              ? t('Toko akunmu sendiri tidak bisa diubah di sini.')
+              : !isCentralAdmin
+                ? t('Akun baru otomatis ditempatkan di tokomu.')
+                : form.role === 'ADMIN'
+                  ? form.storeId
+                    ? t('Admin toko: mengelola stok, staff, dan koreksi di toko ini saja.')
+                    : t('Admin pusat: mengelola semua toko.')
+                  : form.storeId
+                    ? t('Hanya bisa mencatat dan melihat stok toko ini.')
+                    : t('Bisa memilih toko mana saja saat mencatat dan melihat stok.')}
           </small>
         </label>
         <label className={cls('password')}>

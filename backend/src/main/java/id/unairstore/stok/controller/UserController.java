@@ -24,23 +24,23 @@ public class UserController {
 
     @GetMapping
     public List<UserResponse> list() {
-        return userService.list();
+        return userService.list(SecurityUtils.currentUser());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody CreateUserRequest req) {
-        return userService.create(req);
+        return userService.create(req, SecurityUtils.currentUser());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        userService.delete(id, SecurityUtils.currentUser().id());
+        userService.delete(id, SecurityUtils.currentUser());
     }
 
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest req) {
-        return userService.update(id, req, SecurityUtils.currentUser().id());
+        return userService.update(id, req, SecurityUtils.currentUser());
     }
 }

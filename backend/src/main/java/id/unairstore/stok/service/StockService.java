@@ -189,8 +189,8 @@ public class StockService {
      */
     @Transactional
     public ResetResponse resetAll(ResetRequest req, CurrentUser current) {
-        if (!current.isAdmin()) {
-            throw ApiException.forbidden("Kamu tidak punya akses untuk aksi ini");
+        if (!current.isCentralAdmin()) {
+            throw ApiException.forbidden("Reset semua stok hanya bisa dilakukan admin pusat");
         }
         if (!"RESET".equals(req.confirm() == null ? "" : req.confirm().trim().toUpperCase())) {
             throw ApiException.badRequest("Ketik RESET untuk konfirmasi");

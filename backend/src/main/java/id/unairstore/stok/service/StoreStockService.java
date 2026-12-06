@@ -38,12 +38,11 @@ public class StoreStockService {
     }
 
     /**
-     * Toko yang dipakai untuk transaksi: staff yang ditempatkan di satu toko selalu tokonya sendiri.
-     * Admin dan staff semua toko harus memilih tokonya.
+     * Toko yang dipakai untuk transaksi: akun yang ditempatkan di satu toko (staff maupun admin toko)
+     * selalu tokonya sendiri. Akun semua toko harus memilih tokonya.
      */
     public Store resolveStore(Long requested, CurrentUser current) {
-        boolean free = current.isAdmin() || current.storeId() == null;
-        Long id = free ? requested : current.storeId();
+        Long id = current.storeId() == null ? requested : current.storeId();
         if (id == null) {
             throw ApiException.badRequest("Pilih toko terlebih dahulu");
         }
